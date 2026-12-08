@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --surface-bg: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --action-primary: #0F766E;
+  --action-line: #06C755;
+}
+
+html,
+body {
+  background-color: var(--surface-bg);
+  color: #0F172A;
+  font-family: var(--font-ibm-plex-thai), var(--font-noto-thai), system-ui, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
