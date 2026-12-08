@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { RISK_MODEL_CONFIG } from '../../../src/config/risk-weights.config.ts';
 import { AppError } from './errors.ts';
 import { logEvent } from './logger.ts';
