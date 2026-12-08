@@ -2,6 +2,7 @@ import {
   createSupabaseAirQualityCacheRepo,
   getAirQualityForecastForLocation,
 } from '../_shared/air-quality.ts';
+import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { AppError, jsonError, jsonSuccess } from '../_shared/errors.ts';
 import {
   encryptLineUserId,
@@ -64,6 +65,13 @@ async function replyLineMessages(
 }
 
 Deno.serve(async (req: Request) => {
+  const preflight = handleCorsPreflight(req);
+  if (preflight) return preflight;
+
+  if (req.method === 'HEAD') {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
   const requestId = req.headers.get('x-request-id') ?? crypto.randomUUID();
   const endpoint = 'line-webhook';
 
