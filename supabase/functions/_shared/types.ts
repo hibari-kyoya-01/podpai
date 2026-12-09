@@ -87,6 +87,13 @@ export interface AirQualitySummary {
   daily_records_count: number;
   forecast_3d: ForecastDayItem[];
   forecast_summary: ForecastSummary;
+  /** v1.1 (additive): ค่า PM2.5 เฉลี่ยรายวันย้อนหลัง เรียงตามวันที่ สำหรับ Heatmap */
+  daily_series?: DailyPm25Point[];
+}
+
+export interface DailyPm25Point {
+  date: string; // YYYY-MM-DD
+  pm25_avg: number;
 }
 
 export interface RiskCalculationInput {

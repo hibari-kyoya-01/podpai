@@ -589,6 +589,10 @@ export function summarizeAirQualityRecords(
     daily_records_count: validRecords.length,
     forecast_3d: forecastSummary.days,
     forecast_summary: forecastSummary,
+    daily_series: sorted.map((r) => ({
+      date: r.data_date,
+      pm25_avg: Math.round((r.pm25_avg ?? 0) * 10) / 10,
+    })),
   };
 }
 

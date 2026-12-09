@@ -77,6 +77,8 @@ export interface AirQualityResult {
   cache_hit: boolean;
   forecast_3d: ForecastDayItem[];
   forecast_summary: ForecastSummary;
+  /** v1.1 (additive): ค่า PM2.5 รายวันย้อนหลัง — backend รุ่นเก่าไม่มี field นี้ */
+  daily_series?: { date: string; pm25_avg: number }[];
 }
 
 export interface RiskResultData {
