@@ -151,3 +151,50 @@ export function calculateLungRisk(
     disclaimer: MEDICAL_DISCLAIMER_TH,
   };
 }
+
+// ============================================================================
+// v1.1 — Exposure / Relative Risk (ใช้ primitive ชุดเดียวกับ client จาก src/lib/exposure-model.ts)
+// ============================================================================
+import { RISK_MODEL_V11_VERSION } from '../../../src/config/risk-model-v1.1.config.ts';
+import {
+  countDailyBands,
+  curveTo78,
+  effMultiplier,
+  lastNDays,
+  relativeRisk,
+  vulnerabilityMultiplier,
+  type DailyPm25,
+  type RiskV11Result,
+} from '../../../src/lib/exposure-model.ts';
+import type { QuestionnaireAnswers } from '../../../src/types/questionnaire.ts';
+
+export function calculateRiskV11(
+  answers: QuestionnaireAnswers,
+  avgPm25Lookback: number,
+  dailySeries: DailyPm25[],
+): RiskV11Result {
+  const M = effMultiplier(answers);
+  const kVuln = vulnerabilityMultiplier(answers);
+  const rr = relativeRisk(avgPm25Lookback, M, kVuln);
+  const curve = curveTo78(answers.age, avgPm25Lookback, M, kVuln);
+  const lastYear = lastNDays(dailySeries, 365);
+  const first = curve[0];
+  const last = curve[curve.length - 1];
+  return {
+    formula_version: RISK_MODEL_V11_VERSION,
+    effective_multiplier: M,
+    k_vuln: kVuln,
+    rr_mean: rr.mean,
+    rr_lower: rr.lower,
+    rr_upper: rr.upper,
+    effective_pm25: rr.effectivePm25,
+    heatmap_summary: { ...countDailyBands(lastYear), days: lastYear.length },
+    curve_summary: {
+      start_age: first.age,
+      end_age: last.age,
+      burden_user_end: last.cumulativeBurdenUser,
+      burden_who_end: last.cumulativeBurdenWho,
+    },
+    curve,
+  };
+}

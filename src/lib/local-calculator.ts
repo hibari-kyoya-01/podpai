@@ -16,6 +16,51 @@ export {
   vulnerabilityMultiplier,
 } from './exposure-model.ts';
 
+import {
+  countDailyBands as _countDailyBands,
+  curveTo78 as _curveTo78,
+  effMultiplier as _effMultiplier,
+  lastNDays as _lastNDays,
+  relativeRisk as _relativeRisk,
+  vulnerabilityMultiplier as _vulnerabilityMultiplier,
+  type DailyPm25,
+  type RiskV11Result,
+} from './exposure-model.ts';
+import { RISK_MODEL_V11_VERSION } from '../config/risk-model-v1.1.config.ts';
+import type { QuestionnaireAnswers } from '../types/questionnaire.ts';
+
+/** v1.1 ฝั่ง client — ต้องเท่ากับ calculateRiskV11 ใน _shared/risk-engine.ts (risk-contract.test.ts) */
+export function calculateLocalRiskV11(
+  answers: QuestionnaireAnswers,
+  avgPm25Lookback: number,
+  dailySeries: DailyPm25[],
+): RiskV11Result {
+  const M = _effMultiplier(answers);
+  const kVuln = _vulnerabilityMultiplier(answers);
+  const rr = _relativeRisk(avgPm25Lookback, M, kVuln);
+  const curve = _curveTo78(answers.age, avgPm25Lookback, M, kVuln);
+  const lastYear = _lastNDays(dailySeries, 365);
+  const first = curve[0];
+  const last = curve[curve.length - 1];
+  return {
+    formula_version: RISK_MODEL_V11_VERSION,
+    effective_multiplier: M,
+    k_vuln: kVuln,
+    rr_mean: rr.mean,
+    rr_lower: rr.lower,
+    rr_upper: rr.upper,
+    effective_pm25: rr.effectivePm25,
+    heatmap_summary: { ..._countDailyBands(lastYear), days: lastYear.length },
+    curve_summary: {
+      start_age: first.age,
+      end_age: last.age,
+      burden_user_end: last.cumulativeBurdenUser,
+      burden_who_end: last.cumulativeBurdenWho,
+    },
+    curve,
+  };
+}
+
 export const MEDICAL_DISCLAIMER_V11_TH =
   'ผลลัพธ์นี้เป็นการเปรียบเทียบเชิงประมาณเพื่อให้ความรู้ ไม่ใช่การวินิจฉัยหรือคำทำนายสุขภาพรายบุคคล ตัวเลขอิงงานวิจัยระดับประชากร (เพิ่มประมาณ 8% ต่อทุก 10 µg/m³ ของฝุ่นเฉลี่ยระยะยาว) และสมมติฐานเรื่องพฤติกรรมที่คุณตอบ ซึ่งมีความไม่แน่นอน ความเสี่ยงจริงขึ้นกับพันธุกรรม โรคประจำตัว และปัจจัยอื่น หากมีโรคหัวใจ ปอด หรืออาการผิดปกติ โปรดปรึกษาแพทย์';
 

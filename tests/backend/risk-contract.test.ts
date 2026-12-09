@@ -290,3 +290,58 @@ describe('Risk Calculation Contract Test (Backend risk-engine vs Frontend local-
     });
   }
 });
+
+// ============================================================================
+// v1.1 contract: calculateRiskV11 (server) ≡ calculateLocalRiskV11 (client) สำหรับคำตอบ 18 ข้อ
+// ============================================================================
+import { calculateLocalRiskV11 } from '../../src/lib/local-calculator.ts';
+import { calculateRiskV11 } from '../../supabase/functions/_shared/risk-engine.ts';
+import { QUESTION_GROUPS } from '../../src/data/questionnaire-v1.1.ts';
+import { EMPTY_ANSWERS, type QuestionnaireAnswers } from '../../src/types/questionnaire.ts';
+
+function seededRandom(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+describe('Risk contract v1.1 (18 questions)', () => {
+  const series = Array.from({ length: 1095 }, (_, i) => ({
+    date: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10),
+    pm25: i % 17 === 0 ? null : 5 + ((i * 37) % 90),
+  }));
+
+  it('empty answers match', () => {
+    assert.deepEqual(
+      calculateRiskV11(EMPTY_ANSWERS, 28.4, series),
+      calculateLocalRiskV11(EMPTY_ANSWERS, 28.4, series),
+    );
+  });
+
+  it('500 random 18-question answer sets match 100%', () => {
+    const rand = seededRandom(1101);
+    for (let n = 0; n < 500; n++) {
+      const a: QuestionnaireAnswers = { ...EMPTY_ANSWERS, age: rand() < 0.1 ? null : 5 + Math.floor(rand() * 73) };
+      for (const g of QUESTION_GROUPS) for (const q of g.questions) {
+        if (rand() < 0.15) continue; // ไม่ตอบ
+        if (q.multi) {
+          (a as unknown as Record<string, unknown>)[q.key] = q.options.filter(() => rand() < 0.4).map((o) => o.value);
+        } else {
+          (a as unknown as Record<string, unknown>)[q.key] = q.options[Math.floor(rand() * q.options.length)].value;
+        }
+      }
+      const pm = rand() * 80;
+      assert.deepEqual(calculateRiskV11(a, pm, series), calculateLocalRiskV11(a, pm, series), `scenario ${n}`);
+    }
+  });
+
+  it('v1.1 result carries its own formula_version and RR CI ordering', () => {
+    const r = calculateRiskV11({ ...EMPTY_ANSWERS, commute_mode: 'motorcycle' }, 40, series);
+    assert.equal(r.formula_version, '1.1.0-draft');
+    assert.ok(r.rr_lower <= r.rr_mean && r.rr_mean <= r.rr_upper);
+    assert.equal(r.curve_summary.end_age, 78);
+    assert.equal(r.heatmap_summary.days, 365);
+  });
+});

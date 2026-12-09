@@ -134,15 +134,19 @@ function scoreEntry(entry: ThaiLocationEntry, tokens: string[]): number {
     const sub = entry.subdistrictLabel?.toLowerCase() ?? '';
     const dist = entry.districtLabel.toLowerCase();
     const prov = entry.province.toLowerCase();
+    const provMatch = prov === t ? 2 : prov.startsWith(t) ? 1 : 0;
     if (entry.kind === 'district') {
-      if (dist.endsWith(t) && dist.replace(/^(เขต|อำเภอ)/, '') === t) score += 40;
-      else if (dist.replace(/^(เขต|อำเภอ)/, '').startsWith(t)) score += 25;
-      if (prov === t) score += 15;
-      else if (prov.startsWith(t)) score += 8;
+      // ลำดับ 1: จังหวัด/อำเภอเมืองที่ตรงคำค้น → ลำดับ 2: อำเภอ/เขตอื่น → ลำดับ 3: ตำบล/แขวง
+      const distName = dist.replace(/^(เขต|อำเภอ)/, '');
+      const isMueang = distName.startsWith('เมือง');
+      if (provMatch) score += (isMueang ? 100 : 60) * (provMatch === 2 ? 1 : 0.8);
+      if (distName === t || distName === `เมือง${t}`) score += 100;
+      else if (distName.startsWith(t)) score += 50;
     } else {
       const subName = sub.replace(/^(แขวง|ตำบล)/, '');
       if (subName === t) score += 35;
       else if (subName.startsWith(t)) score += 18;
+      if (provMatch) score += 10;
     }
   }
   // ให้อำเภอ/เขตขึ้นก่อนตำบลเมื่อคะแนนเท่ากัน

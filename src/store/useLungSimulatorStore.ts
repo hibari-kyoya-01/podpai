@@ -295,6 +295,17 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
     });
 
     if (isBackendConfigured()) {
+      // v1.1: ส่งคำตอบ 18 ข้อ (ข้อมูลสุขภาพ optional; ห้าม log)
+      const answersV11 = state.exploreAir
+        ? {
+            ...state.answers,
+            age:
+              typeof state.answers.age === 'number' && Number.isFinite(state.answers.age)
+                ? Math.min(77, Math.max(5, Math.round(state.answers.age)))
+                : null,
+          }
+        : undefined;
+
       const executeBackendFlow = async (forceNewSession: boolean) => {
         let activeSessionId = forceNewSession
           ? null
@@ -312,6 +323,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
           consent_given: state.consentAccepted,
           skip_health_data: skipHealth,
           profile: skipHealth ? undefined : state.healthProfile,
+          answers_v1_1: answersV11,
         });
 
         set({ loadingStage: 'fetching_air_quality' });
@@ -319,6 +331,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
           location: selectedLocation,
           health_profile: skipHealth ? null : state.healthProfile,
           use_saved_profile: !skipHealth,
+          answers_v1_1: answersV11,
         });
 
         set({ loadingStage: 'calculating_risk' });

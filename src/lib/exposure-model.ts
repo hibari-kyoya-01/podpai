@@ -304,3 +304,22 @@ function round(v: number, digits: number): number {
   const f = 10 ** digits;
   return Math.round(v * f) / f;
 }
+
+/** ผลลัพธ์ v1.1 ที่บันทึกลง risk_results (ทั้ง server และ client ต้องได้ค่าเดียวกัน — contract test) */
+export interface RiskV11Result {
+  formula_version: string;
+  effective_multiplier: number;
+  k_vuln: number;
+  rr_mean: number;
+  rr_lower: number;
+  rr_upper: number;
+  effective_pm25: number;
+  heatmap_summary: DayCounts & { days: number };
+  curve_summary: {
+    start_age: number;
+    end_age: number;
+    burden_user_end: number;
+    burden_who_end: number;
+  };
+  curve: CurvePoint[];
+}

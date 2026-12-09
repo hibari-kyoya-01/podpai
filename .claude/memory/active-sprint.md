@@ -26,8 +26,11 @@
 - [x] S2 Landing + Scrollytelling 3 บท (`ExploreExperience.tsx`, `Pm25CalendarHeatmap.tsx`, `CumulativeBurdenChart.tsx`) — ทดสอบ desktop/mobile กับข้อมูลจริงแล้ว
 - [x] S3 คำถาม 18 ข้อ + Live Simulator (`QuestionsSimulator.tsx`, `data/questionnaire-v1.1.ts`): split view desktop / แถบ RR ลอยบนมือถือ, Toggle → เส้นจำลองทับ, feedbackCopy ข้อ 7, auto-save localStorage
 - [x] บันทึกผล + Result Card v1.1 + LINE box (`ResultV11.tsx`) — ทดสอบ end-to-end กับ production ได้รหัส LINK แล้ว
-- [ ] ข้อจำกัด: server `calculate-risk` ยังคำนวณ v0.1.0 (risk_level ใช้ตั้ง threshold LINE); RR v1.1 คำนวณฝั่ง client; คำตอบ 18 ข้อยังไม่ถูกเก็บลง DB (ต้อง migration additive)
-- [ ] ค้นหา "เชียงใหม่" ผลแรกเป็นตำบลเชียงใหม่ จ.ร้อยเอ็ด — ควรจัดอันดับจังหวัดก่อน
+- [x] Server v1.1: `calculateRiskV11` ใน `_shared/risk-engine.ts` ≡ `calculateLocalRiskV11` ใน `local-calculator.ts` (contract test 500 ชุดคำตอบ); risk_level/alert threshold ยังมาจาก v0.1.0 เพื่อให้ daily-line-notify เดิมทำงาน
+- [x] Migration additive `supabase/migrations/20261209_v1_1_answers_and_rr.sql` รันบน production แล้ว 2026-12-09 (health_profiles.profile_version/answers_v1_1, risk_results.effective_multiplier/rr_*/heatmap_summary/curve_summary)
+- [x] Deploy health-profile, calculate-risk, result-card แล้ว + ทดสอบบันทึกจริง (session 4b98f85c… = ข้อมูลทดสอบ)
+- [x] ค้นหาพื้นที่: จังหวัด/อำเภอเมือง > อำเภออื่น > ตำบล (test เชียงใหม่)
+- [ ] S5: ทดสอบ LINE in-app browser + deploy Vercel
 - [ ] S5 ทดสอบ LINE in-app browser / เน็ตช้า + deploy Vercel
 
 ## Notes / Blockers

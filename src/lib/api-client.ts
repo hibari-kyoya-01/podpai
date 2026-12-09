@@ -4,6 +4,7 @@ import type {
   RiskResultData,
   SelectedLocation,
 } from '@/types/lung-simulator';
+import type { QuestionnaireAnswers } from '@/types/questionnaire';
 
 export type BackendErrorCode =
   | 'INVALID_INPUT'
@@ -172,6 +173,7 @@ export async function saveHealthProfileApi(
     consent_given: boolean;
     skip_health_data: boolean;
     profile?: HealthProfileFormState;
+    answers_v1_1?: QuestionnaireAnswers;
   },
 ): Promise<{ id: string; session_id: string }> {
   return requestEdgeFunction('health-profile', {
@@ -182,6 +184,7 @@ export async function saveHealthProfileApi(
       consent_version: 'v1',
       skip_health_data: params.skip_health_data,
       profile: params.skip_health_data ? undefined : params.profile,
+      answers_v1_1: params.answers_v1_1,
     },
     timeoutMs: 10000,
   });
@@ -209,6 +212,7 @@ export async function calculateRiskApi(
     location: SelectedLocation;
     health_profile: HealthProfileFormState | null;
     use_saved_profile: boolean;
+    answers_v1_1?: QuestionnaireAnswers;
   },
 ): Promise<CalculateRiskResponse> {
   return requestEdgeFunction<CalculateRiskResponse>('calculate-risk', {
@@ -224,6 +228,7 @@ export async function calculateRiskApi(
       },
       health_profile: params.health_profile,
       use_saved_profile: params.use_saved_profile,
+      answers_v1_1: params.answers_v1_1,
     },
     timeoutMs: 28000,
   });
