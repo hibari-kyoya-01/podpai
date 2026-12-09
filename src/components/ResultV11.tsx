@@ -1,7 +1,7 @@
 'use client';
 
 import { toPng } from 'html-to-image';
-import { Check, Copy, Download, Loader2, RotateCcw } from 'lucide-react';
+import { Check, Copy, Download, Loader2, RotateCcw, Share2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CumulativeBurdenChart } from '@/components/CumulativeBurdenChart';
@@ -65,6 +65,30 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
     }
   };
 
+  const share = async () => {
+    if (!cardRef.current) return;
+    setDownloading(true);
+    try {
+      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, backgroundColor: '#ffffff' });
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], 'podpai-result.png', { type: 'image/png' });
+      const text = 'ลองดูแนวโน้มความเสี่ยงจากฝุ่น PM2.5 ในพื้นที่ของคุณที่ ปอดภัย';
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, url: window.location.origin });
+      } else if (navigator.share) {
+        await navigator.share({ text, url: window.location.origin });
+      } else {
+        await navigator.clipboard.writeText(`${text} ${window.location.origin}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      // ผู้ใช้กดยกเลิกการแชร์ หรือเบราว์เซอร์ไม่รองรับ
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const linkText = lineLink ? `LINK:${lineLink.link_code}` : null;
   const copy = async () => {
     if (!linkText) return;
@@ -94,6 +118,9 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={download} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
           {downloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}ดาวน์โหลดการ์ด
+        </button>
+        <button type="button" onClick={share} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-teal-700 px-4 py-3 font-semibold text-teal-800 disabled:opacity-50">
+          <Share2 className="h-5 w-5" />แชร์
         </button>
         <button type="button" onClick={onEdit} className="rounded-2xl border border-slate-300 px-4 py-3 text-slate-700">แก้คำตอบ</button>
       </div>

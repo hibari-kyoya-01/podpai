@@ -30,7 +30,8 @@
 - [x] Migration additive `supabase/migrations/20261209_v1_1_answers_and_rr.sql` รันบน production แล้ว 2026-12-09 (health_profiles.profile_version/answers_v1_1, risk_results.effective_multiplier/rr_*/heatmap_summary/curve_summary)
 - [x] Deploy health-profile, calculate-risk, result-card แล้ว + ทดสอบบันทึกจริง (session 4b98f85c… = ข้อมูลทดสอบ)
 - [x] ค้นหาพื้นที่: จังหวัด/อำเภอเมือง > อำเภออื่น > ตำบล (test เชียงใหม่)
-- [ ] S5: ทดสอบ LINE in-app browser + deploy Vercel
+- [x] S5: deploy Vercel (PR #2 merged 2026-12-09) + ผู้ใช้ทดสอบ LINE in-app browser ผ่าน
+- [x] ปุ่มแชร์การ์ด (Web Share API, fallback คัดลอกลิงก์)
 - [ ] S5 ทดสอบ LINE in-app browser / เน็ตช้า + deploy Vercel
 
 ## Notes / Blockers
