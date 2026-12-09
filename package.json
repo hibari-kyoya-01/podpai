@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts"
+    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts tests/backend/line-messages.test.ts tests/backend/edge-cases.test.ts tests/backend/security-audit.test.ts",
+    "test:e2e": "node tests/e2e/e2e-live-test.mjs"
   },
   "dependencies": {
     "framer-motion": "^12.4.7",

@@ -412,5 +412,26 @@ BEGIN
 END;
 $$;
 
--- ตัวอย่างการตั้งเวลาด้วย pg_cron บน Supabase (รันวันละ 1 ครั้ง เวลา 03:00 UTC / 10:00 น. หรือ 20:00 UTC / 03:00 น. เวลาไทย):
+-- ============================================================================
+-- 6. SCHEDULED CRON JOBS (pg_cron + pg_net)
+-- ============================================================================
+-- 1) ล้างข้อมูลหมดอายุวันละ 1 ครั้ง (20:00 UTC = 03:00 น. เวลาไทย):
 -- SELECT cron.schedule('cleanup-expired-lung-data', '0 20 * * *', 'SELECT public.cleanup_expired_data();');
+--
+-- 2) แจ้งเตือนฝุ่นรายวันผ่าน LINE OA ทุกเช้า 07:00 น. เวลาไทย (00:00 UTC):
+-- CREATE EXTENSION IF NOT EXISTS pg_cron;
+-- CREATE EXTENSION IF NOT EXISTS pg_net;
+-- SELECT cron.schedule(
+--   'daily-line-notify-7am-ict',
+--   '0 0 * * *',
+--   $$
+--   SELECT net.http_post(
+--     url := 'https://<project-ref>.supabase.co/functions/v1/daily-line-notify',
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'Authorization', 'Bearer <CRON_SECRET>'
+--     ),
+--     body := '{}'::jsonb
+--   ) AS request_id;
+--   $$
+-- );
