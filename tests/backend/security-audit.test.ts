@@ -74,13 +74,18 @@ describe('Step 5 Security, Privacy & Compliance Audit', () => {
     }
   });
 
-  it('stores only session_id in sessionStorage and never persists health profile in browser storage', () => {
+  it('persists assessment state only under one expiring localStorage key, clearable via Reset', () => {
     const storeContent = readText('src/store/useLungSimulatorStore.ts');
-    assert.match(storeContent, /SESSION_ID_STORAGE_KEY = 'podpai_session_id'/);
-    // ตรวจว่าไม่มีการเรียกใช้ localStorage จริงในโค้ด (ไม่นับ comment อธิบายข้อจำกัด)
-    assert.equal(/\blocalStorage\s*\./.test(storeContent), false);
+    // นโยบายใหม่ (ผู้ใช้อนุมัติ 2026-12-09): บันทึกสถานะแบบประเมินอัตโนมัติเพื่อกัน F5 ข้อมูลหาย
+    assert.match(storeContent, /ASSESSMENT_STATE_STORAGE_KEY = 'podpai_assessment_state'/);
+    assert.match(storeContent, /ASSESSMENT_STATE_TTL_MS = 24 \* 60 \* 60 \* 1000/);
+    assert.match(storeContent, /Date\.now\(\) - parsed\.savedAt > ttlMs/, 'expired state must be discarded');
+    assert.match(storeContent, /persist\.clearStorage\(\)/, 'Reset must wipe persisted state');
+    // ห้ามมี key อื่นเก็บข้อมูลสุขภาพแยก และห้าม log state
+    assert.equal(storeContent.includes("setItem('health"), false);
+    assert.equal(/console\.(log|info|warn|error)/.test(storeContent), false);
     assert.equal(
-      storeContent.includes('sessionStorage.setItem(\'health'),
+      storeContent.includes("sessionStorage.setItem('health"),
       false,
     );
   });

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/risk-contract.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts tests/backend/line-messages.test.ts tests/backend/edge-cases.test.ts tests/backend/security-audit.test.ts",
+    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/risk-contract.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts tests/backend/line-messages.test.ts tests/backend/edge-cases.test.ts tests/backend/security-audit.test.ts tests/backend/line-security.test.ts tests/backend/thai-location-search.test.ts",
     "test:e2e": "node tests/e2e/e2e-live-test.mjs"
   },
   "dependencies": {
@@ -16,6 +16,7 @@
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.475.0",
     "next": "^15.2.4",
+    "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zustand": "^5.0.3"

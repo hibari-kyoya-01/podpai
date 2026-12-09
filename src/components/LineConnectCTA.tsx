@@ -11,7 +11,12 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { LineOaQrCode } from '@/components/LineAddFriend';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
+import {
+  resolveDefaultAlertThreshold,
+  type AllowedAlertThreshold,
+} from '@/config/alert-thresholds.config';
 import type { RiskLevel } from '@/config/risk-levels.config';
 import {
   ApiClientError,
@@ -19,6 +24,11 @@ import {
   isBackendConfigured,
   toFriendlyThaiError,
 } from '@/lib/api-client';
+import {
+  buildLineAddFriendUrl,
+  buildLineOaMessageUrl,
+  getLineBotId,
+} from '@/lib/line-oa';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 
 interface LineConnectModalProps {
@@ -26,7 +36,7 @@ interface LineConnectModalProps {
   onClose: () => void;
 }
 
-type AllowedThreshold = 25 | 37.5 | 50;
+type AllowedThreshold = AllowedAlertThreshold;
 
 const THRESHOLD_PRESETS: { value: AllowedThreshold; label: string }[] = [
   { value: 25, label: 'ไวต่อฝุ่น / กลุ่มเสี่ยงสูง (25 µg/m³)' },
@@ -35,8 +45,7 @@ const THRESHOLD_PRESETS: { value: AllowedThreshold; label: string }[] = [
 ];
 
 function getRecommendedThreshold(riskLevel?: RiskLevel): AllowedThreshold {
-  if (riskLevel === 'high' || riskLevel === 'critical') return 25;
-  return 37.5;
+  return resolveDefaultAlertThreshold(riskLevel);
 }
 
 export function LineConnectCTA({
@@ -66,19 +75,44 @@ export function LineConnectCTA({
 }
 
 export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
-  const { sessionId, simulationResult } = useLungSimulatorStore();
+  const { sessionId, simulationResult, lineLink, setLineLink } =
+    useLungSimulatorStore();
   const riskLevel = simulationResult?.risk.risk_level;
   const recommendedThreshold = getRecommendedThreshold(riskLevel);
   const [threshold, setThreshold] = useState<AllowedThreshold>(recommendedThreshold);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [linkCode, setLinkCode] = useState<string | null>(null);
-  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const botId = getLineBotId();
+  const addFriendUrl = botId ? buildLineAddFriendUrl(botId) : null;
+
+  // รหัส LINK ถูกบันทึกใน store (auto-save ลง localStorage) จึงไม่หายเมื่อกด F5 จนกว่าจะหมดอายุ 15 นาที
+  const isLinkExpired =
+    !!lineLink && new Date(lineLink.expires_at).getTime() <= now;
+  const linkCode = lineLink && !isLinkExpired ? lineLink.link_code : null;
+  const oaMessageUrl =
+    linkCode && botId
+      ? buildLineOaMessageUrl(botId, `LINK:${linkCode}`)
+      : (lineLink?.deep_link_url ?? null);
 
   useEffect(() => {
-    setThreshold(getRecommendedThreshold(riskLevel));
-  }, [riskLevel, open]);
+    setThreshold(
+      (lineLink?.alert_pm25_threshold as AllowedThreshold | undefined) ??
+        getRecommendedThreshold(riskLevel),
+    );
+  }, [riskLevel, open, lineLink?.alert_pm25_threshold]);
+
+  useEffect(() => {
+    if (!open || !lineLink) return;
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, [open, lineLink]);
+
+  useEffect(() => {
+    if (isLinkExpired) setLineLink(null);
+  }, [isLinkExpired, setLineLink]);
 
   const handleGenerateCode = async () => {
     setError(null);
@@ -87,8 +121,13 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
     if (isBackendConfigured() && sessionId) {
       try {
         const data = await createLineLinkApi(sessionId, threshold, riskLevel);
-        setLinkCode(data.link_code);
-        setDeepLinkUrl(data.deep_link_url);
+        setNow(Date.now());
+        setLineLink({
+          link_code: data.link_code,
+          deep_link_url: data.deep_link_url,
+          expires_at: data.code_expires_at,
+          alert_pm25_threshold: data.alert_pm25_threshold,
+        });
         setIsGenerating(false);
         return;
       } catch (err) {
@@ -108,12 +147,13 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
       .toString(36)
       .substring(2, 10)
       .toUpperCase();
-    const oaId =
-      process.env.NEXT_PUBLIC_LINE_OA_BASIC_ID?.trim() || '@podpai-th';
-    setLinkCode(randomCode);
-    setDeepLinkUrl(
-      `https://line.me/R/oaMessage/${encodeURIComponent(oaId)}/?${encodeURIComponent(`LINK:${randomCode}`)}`,
-    );
+    setNow(Date.now());
+    setLineLink({
+      link_code: randomCode,
+      deep_link_url: null,
+      expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      alert_pm25_threshold: threshold,
+    });
     setIsGenerating(false);
   };
 
@@ -265,17 +305,56 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
                   </div>
                 </div>
 
-                {deepLinkUrl && (
-                  <a
-                    href={deepLinkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-12 rounded-[14px] bg-[#06C755] hover:bg-[#05B34C] text-white font-semibold text-sm flex items-center justify-center gap-2"
-                  >
-                    <span>เปิดแชท LINE OA และส่งรหัสทันที</span>
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
+                {addFriendUrl ? (
+                  <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                    <p className="text-xs font-semibold text-slate-800">
+                      ขั้นตอนเชื่อมต่อ (ใช้เวลาไม่ถึง 1 นาที)
+                    </p>
+                    <ol className="text-xs text-slate-600 space-y-1 list-decimal pl-4">
+                      <li>แอดเพื่อน LINE OA ปอดภัย (สแกน QR หรือกดปุ่มด้านล่าง)</li>
+                      <li>คัดลอกรหัส LINK ด้านบน แล้วส่งในแชทกับปอดภัย</li>
+                    </ol>
+                    <div className="hidden sm:flex justify-center">
+                      <LineOaQrCode size={150} />
+                    </div>
+                    <p className="hidden sm:block text-[11px] text-slate-500 text-center">
+                      ใช้คอมพิวเตอร์อยู่? ยกมือถือสแกน QR นี้เพื่อแอดเพื่อนได้ทันที
+                    </p>
+                    <a
+                      href={addFriendUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full h-12 rounded-[14px] bg-[#06C755] hover:bg-[#05B34C] text-white font-semibold text-sm flex items-center justify-center gap-2"
+                    >
+                      <span>แอดไลน์ปอดภัย (LINE OA)</span>
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                    {oaMessageUrl && (
+                      <a
+                        href={oaMessageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="sm:hidden w-full h-10 rounded-[14px] border border-[#06C755]/40 text-[#065F46] font-medium text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <span>เป็นเพื่อนแล้ว? เปิดแชทพร้อมรหัสทันที</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <p className="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900">
+                    ยังไม่ได้ตั้งค่า LINE OA (NEXT_PUBLIC_LINE_BOT_ID) จึงยังแสดง QR/ลิงก์เพิ่มเพื่อนไม่ได้
+                    กรุณาคัดลอกรหัสแล้วส่งในแชท LINE OA ปอดภัย
+                  </p>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => setLineLink(null)}
+                  className="w-full py-1.5 text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  สร้างรหัสใหม่ / เปลี่ยนเกณฑ์แจ้งเตือน
+                </button>
               </div>
             )}
 

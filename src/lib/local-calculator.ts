@@ -19,10 +19,21 @@ export const MEDICAL_DISCLAIMER_FULL_TH =
  * ใช้ config เดียวกับ backend (src/config/risk-weights.config.ts)
  */
 export function calculateLocalRiskFallback(
-  avgPm25Lookback: number,
-  actualDataDays: number,
+  rawAvgPm25Lookback: number,
+  rawActualDataDays: number,
   profile: HealthProfileFormState | null,
 ): RiskResultData {
+  // Sanitize ให้ตรงกับ backend (supabase/functions/_shared/risk-engine.ts) ทุกประการ
+  // ถูกบังคับด้วย tests/backend/risk-contract.test.ts
+  const avgPm25Lookback =
+    Number.isFinite(rawAvgPm25Lookback) && rawAvgPm25Lookback >= 0
+      ? rawAvgPm25Lookback
+      : 0;
+  const actualDataDays =
+    Number.isFinite(rawActualDataDays) && rawActualDataDays >= 0
+      ? Math.floor(rawActualDataDays)
+      : 0;
+
   const usedDefaultAge = profile?.age === null || profile?.age === undefined;
   const effectiveAge = usedDefaultAge
     ? RISK_MODEL_CONFIG.defaultAgeWhenOmitted
@@ -30,12 +41,12 @@ export function calculateLocalRiskFallback(
 
   const outdoorHours = profile?.outdoor_hours ?? '1_to_3h';
   const smokingStatus = profile?.smoking_status ?? 'never';
-  const chronicConditions = Array.from(
-    new Set(profile?.chronic_conditions ?? []),
-  );
-  const protectionMethods = Array.from(
-    new Set(profile?.protection_methods ?? []),
-  );
+  const chronicConditions = Array.isArray(profile?.chronic_conditions)
+    ? Array.from(new Set(profile.chronic_conditions))
+    : [];
+  const protectionMethods = Array.isArray(profile?.protection_methods)
+    ? Array.from(new Set(profile.protection_methods))
+    : [];
 
   const rawReduction = protectionMethods.reduce(
     (sum, m) => sum + (RISK_MODEL_CONFIG.protectionReduction[m] ?? 0),

@@ -10,18 +10,24 @@ import {
   HeartHandshake,
   Loader2,
   MapPin,
-  Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { LineAddFriendButton } from '@/components/LineAddFriend';
 import { LungVisual } from '@/components/LungVisual';
+import { LocationCombobox } from '@/components/LocationCombobox';
+import { ResetAssessmentButton } from '@/components/ResetAssessmentButton';
 import {
   findNearestThaiLocation,
   formatLocationDisplayName,
-  THAI_LOCATIONS,
-  type ThaiLocationOption,
 } from '@/data/thailand-locations';
+import {
+  findNearestDistrict,
+  formatEntryDisplayName,
+  loadThaiLocationIndex,
+  type ThaiLocationEntry,
+} from '@/lib/thai-location-search';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 
 export function LandingPage() {
@@ -39,19 +45,17 @@ export function LandingPage() {
 
   const [isLocating, setIsLocating] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [skipOnlyMode, setSkipOnlyMode] = useState(false);
-
-  const filteredLocations = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return THAI_LOCATIONS;
-    return THAI_LOCATIONS.filter(
-      (loc) =>
-        loc.province.toLowerCase().includes(q) ||
-        (loc.district && loc.district.toLowerCase().includes(q)) ||
-        loc.region.toLowerCase().includes(q),
-    );
-  }, [searchQuery]);
+  const hasSavedProgress = useLungSimulatorStore(
+    (st) =>
+      st.location !== null ||
+      st.simulationResult !== null ||
+      st.healthProfile.age !== null ||
+      st.healthProfile.chronic_conditions.length > 0,
+  );
+  const savedLocationName = useLungSimulatorStore(
+    (st) => st.location?.display_name ?? null,
+  );
 
   const proceedAfterLocation = async (onlyAirQuality: boolean) => {
     setSkipHealthData(onlyAirQuality);
@@ -65,7 +69,8 @@ export function LandingPage() {
 
   const handleUseCurrentLocation = () => {
     setErrorMessage(null);
-    if (!consentAccepted && !skipOnlyMode) {
+    const needsConsent = !consentAccepted && !skipOnlyMode;
+    if (needsConsent && !isPickerOpen) {
       setErrorMessage(
         'กรุณากดยืนยันความยินยอมด้านบน หรือเลือก "ดูเฉพาะค่าฝุ่นโดยไม่กรอกข้อมูลสุขภาพ"',
       );
@@ -81,6 +86,7 @@ export function LandingPage() {
     }
 
     setIsLocating(true);
+    void loadThaiLocationIndex().catch(() => undefined); // โหลดล่วงหน้าระหว่างรอ GPS
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setIsLocating(false);
@@ -101,20 +107,48 @@ export function LandingPage() {
           return;
         }
 
-        const nearest = findNearestThaiLocation(latitude, longitude);
-        setLocation({
-          lat: latitude,
-          lng: longitude,
-          district_name: nearest.district,
-          province_name: nearest.province,
-          display_name: formatLocationDisplayName(
-            nearest.province,
-            nearest.district,
-          ),
-          source: 'geolocation',
-        });
+        const applyLocation = (
+          district: string | null,
+          province: string,
+          displayName: string,
+        ) => {
+          setIsPickerOpen(false);
+          setLocation({
+            lat: latitude,
+            lng: longitude,
+            district_name: district,
+            province_name: province,
+            display_name: displayName,
+            source: 'geolocation',
+          });
+          if (needsConsent) {
+            setErrorMessage(
+              `ระบุตำแหน่ง ${displayName} แล้ว กรุณายืนยันความยินยอมแล้วกด "ไปต่อด้วยพื้นที่นี้" หรือเลือกดูเฉพาะค่าฝุ่น`,
+            );
+            return;
+          }
+          void proceedAfterLocation(skipOnlyMode);
+        };
 
-        void proceedAfterLocation(skipOnlyMode);
+        // ใช้ข้อมูลตำบล/อำเภอทั่วประเทศเพื่อระบุชื่อพื้นที่จากพิกัด (fallback: รายการพื้นที่หลักแบบออฟไลน์)
+        loadThaiLocationIndex()
+          .then((index) => {
+            const nearest = findNearestDistrict(index, latitude, longitude);
+            if (!nearest) throw new Error('no nearest');
+            applyLocation(
+              nearest.districtLabel,
+              nearest.province,
+              formatEntryDisplayName(nearest),
+            );
+          })
+          .catch(() => {
+            const nearest = findNearestThaiLocation(latitude, longitude);
+            applyLocation(
+              nearest.district,
+              nearest.province,
+              formatLocationDisplayName(nearest.province, nearest.district),
+            );
+          });
       },
       () => {
         setIsLocating(false);
@@ -127,20 +161,21 @@ export function LandingPage() {
     );
   };
 
-  const handleSelectManualLocation = (opt: ThaiLocationOption) => {
+  const handleSelectManualLocation = (entry: ThaiLocationEntry) => {
     setIsPickerOpen(false);
+    const displayName = formatEntryDisplayName(entry);
     setLocation({
-      lat: opt.lat,
-      lng: opt.lng,
-      district_name: opt.district,
-      province_name: opt.province,
-      display_name: formatLocationDisplayName(opt.province, opt.district),
+      lat: entry.lat,
+      lng: entry.lng,
+      district_name: entry.districtLabel,
+      province_name: entry.province,
+      display_name: displayName,
       source: 'manual',
     });
 
     if (!consentAccepted && !skipOnlyMode) {
       setErrorMessage(
-        `เลือกพื้นที่ ${formatLocationDisplayName(opt.province, opt.district)} แล้ว กรุณายืนยันความยินยอมก่อนกดเริ่ม หรือเลือกดูเฉพาะค่าฝุ่น`,
+        `เลือกพื้นที่ ${displayName} แล้ว กรุณายืนยันความยินยอมแล้วกด "ไปต่อด้วยพื้นที่นี้" หรือเลือกดูเฉพาะค่าฝุ่น`,
       );
       return;
     }
@@ -148,15 +183,29 @@ export function LandingPage() {
     void proceedAfterLocation(skipOnlyMode);
   };
 
+  const handleContinueWithSavedLocation = () => {
+    setErrorMessage(null);
+    if (!consentAccepted && !skipOnlyMode) {
+      setErrorMessage(
+        'กรุณากดยืนยันความยินยอมด้านบน หรือเลือก "ดูเฉพาะค่าฝุ่นโดยไม่กรอกข้อมูลสุขภาพ"',
+      );
+      return;
+    }
+    void proceedAfterLocation(skipOnlyMode);
+  };
+
   return (
     <div className="min-h-dvh flex flex-col justify-between px-5 py-6">
       {/* Top Hero */}
       <div className="space-y-5">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-100">
-          <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-          <span className="text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
-            PM2.5 · 3 YEAR EXPOSURE
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-100">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+            <span className="text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
+              PM2.5 · 3 YEAR EXPOSURE
+            </span>
+          </div>
+          <LineAddFriendButton compact />
         </div>
 
         {/* Visual Showcase Card (อ้างอิง landing-page.png) */}
@@ -250,6 +299,19 @@ export function LandingPage() {
 
       {/* Bottom CTA Thumb Zone */}
       <div className="pt-5 space-y-2.5">
+        {savedLocationName && (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.98 }}
+            onClick={handleContinueWithSavedLocation}
+            className="w-full min-h-[52px] px-4 py-2 rounded-[14px] bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+          >
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span className="truncate">ไปต่อด้วยพื้นที่นี้: {savedLocationName}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </motion.button>
+        )}
+
         <motion.button
           type="button"
           whileTap={{ scale: 0.98 }}
@@ -281,7 +343,7 @@ export function LandingPage() {
           onClick={() => setIsPickerOpen(true)}
           className="w-full h-[48px] rounded-[14px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <span>เลือกจังหวัด / เขตด้วยตัวเอง</span>
+          <span>ค้นหาตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์</span>
           <ChevronDown className="w-4 h-4 text-slate-400" />
         </motion.button>
 
@@ -289,6 +351,12 @@ export function LandingPage() {
           <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
           <span>ข้อมูลของคุณถูกประมวลผลอย่างเป็นส่วนตัว</span>
         </div>
+
+        {hasSavedProgress && (
+          <div className="flex justify-center">
+            <ResetAssessmentButton />
+          </div>
+        )}
 
         <div className="pt-3 mt-1 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
@@ -321,10 +389,10 @@ export function LandingPage() {
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-slate-900">
-                    เลือกจังหวัด / เขตในประเทศไทย
+                    ค้นหาพื้นที่ของคุณ
                   </h2>
                   <p className="text-xs text-slate-500">
-                    รองรับทุกภูมิภาคทั่วประเทศ
+                    ครบ 77 จังหวัด · ค้นหาด้วยตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์
                   </p>
                 </div>
                 <button
@@ -337,45 +405,12 @@ export function LandingPage() {
                 </button>
               </div>
 
-              <div className="px-5 py-3 border-b border-slate-100">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ค้นหาจังหวัด เขต หรือภูมิภาค เช่น เชียงใหม่, ประเวศ..."
-                    className="w-full h-10 pl-10 pr-4 rounded-[14px] border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:border-[#0F766E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-3 py-2 divide-y divide-slate-100">
-                {filteredLocations.length === 0 ? (
-                  <p className="text-center text-sm text-slate-500 py-8">
-                    ไม่พบพื้นที่ที่ตรงกับคำค้นหา
-                  </p>
-                ) : (
-                  filteredLocations.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleSelectManualLocation(opt)}
-                      className="w-full px-3 py-3 flex items-center justify-between text-left hover:bg-emerald-50/60 rounded-xl transition-colors cursor-pointer"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-slate-800">
-                          {formatLocationDisplayName(opt.province, opt.district)}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {opt.region}
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
-                    </button>
-                  ))
-                )}
-              </div>
+              <LocationCombobox
+                autoFocus
+                onSelect={handleSelectManualLocation}
+                onUseCurrentLocation={handleUseCurrentLocation}
+                isLocating={isLocating}
+              />
             </motion.div>
           </motion.div>
         )}

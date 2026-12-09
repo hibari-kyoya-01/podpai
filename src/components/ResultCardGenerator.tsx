@@ -8,6 +8,7 @@ import {
   LineConnectCTA,
   LineConnectModal,
 } from '@/components/LineConnectCTA';
+import { ResetAssessmentButton } from '@/components/ResetAssessmentButton';
 import { LungVisual } from '@/components/LungVisual';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
 import { RISK_LEVEL_THEMES } from '@/config/risk-levels.config';
@@ -301,6 +302,10 @@ export function ResultCardGenerator() {
           </motion.button>
 
           <LineConnectCTA onOpenConnect={() => setLineModalOpen(true)} />
+
+          <div className="flex justify-center">
+            <ResetAssessmentButton />
+          </div>
         </div>
 
         <MedicalDisclaimer variant="compact" />

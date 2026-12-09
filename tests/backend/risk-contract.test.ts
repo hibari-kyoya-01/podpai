@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { calculateLocalRiskFallback } from '../../src/lib/local-calculator.ts';
 import type { HealthProfileFormState } from '../../src/types/lung-simulator.ts';
-import { calculateLungRisk } from '../../supabase/functions/_shared/risk-engine.ts';
+import { getRiskLevelFromScore } from '../../src/config/risk-levels.config.ts';
+import {
+  calculateLungRisk,
+  mapScoreToRiskLevel,
+} from '../../supabase/functions/_shared/risk-engine.ts';
 import type { HealthProfileInput } from '../../supabase/functions/_shared/types.ts';
 
 interface ContractScenario {
@@ -115,11 +119,151 @@ const SCENARIOS: ContractScenario[] = [
       protection_methods: ['air_purifier_work'],
     },
   },
+  {
+    name: 'negative PM2.5 and negative days are clamped to 0',
+    avgPm25: -12,
+    actualDays: -5,
+    profile: null,
+  },
+  {
+    name: 'NaN / Infinity inputs fall back to 0',
+    avgPm25: Number.NaN,
+    actualDays: Number.POSITIVE_INFINITY,
+    profile: null,
+  },
+  {
+    name: 'fractional days are floored and fractional age is rounded',
+    avgPm25: 31.337,
+    actualDays: 364.9,
+    profile: {
+      age: 14.6,
+      gender: 'female',
+      chronic_conditions: ['asthma', 'asthma', 'allergic_rhinitis'],
+      smoking_status: null,
+      outdoor_hours: null,
+      protection_methods: ['n95_mask', 'n95_mask'],
+    },
+  },
+  {
+    name: 'age above 120 is clamped and extreme PM2.5 saturates scores',
+    avgPm25: 999,
+    actualDays: 1095,
+    profile: {
+      age: 150,
+      gender: 'male',
+      chronic_conditions: ['copd', 'asthma', 'cardiovascular', 'allergic_rhinitis'],
+      smoking_status: 'regular',
+      outdoor_hours: 'over_6h',
+      protection_methods: [],
+    },
+  },
+  {
+    name: 'profile with all fields omitted (null) uses defaults',
+    avgPm25: 40,
+    actualDays: 1095,
+    profile: {
+      age: null,
+      gender: null,
+      chronic_conditions: [],
+      smoking_status: null,
+      outdoor_hours: null,
+      protection_methods: [],
+    },
+  },
 ];
+
+const CONDITIONS = ['none', 'allergic_rhinitis', 'asthma', 'copd', 'cardiovascular'] as const;
+const SMOKING = ['never', 'former', 'secondhand', 'occasional', 'regular'] as const;
+const OUTDOOR = ['under_1h', '1_to_3h', '3_to_6h', 'over_6h'] as const;
+const PROTECTION = [
+  'n95_mask',
+  'surgical_mask',
+  'cloth_or_none',
+  'air_purifier_home',
+  'air_purifier_work',
+] as const;
+const GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'] as const;
+
+/** Deterministic PRNG (mulberry32) เพื่อให้ผลทดสอบซ้ำได้ทุกครั้ง */
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickSubset<T>(rand: () => number, items: readonly T[]): T[] {
+  return items.filter(() => rand() < 0.35);
+}
+
+function pickOne<T>(rand: () => number, items: readonly T[]): T {
+  return items[Math.floor(rand() * items.length)];
+}
+
+function generateRandomScenarios(count: number, seed: number): ContractScenario[] {
+  const rand = mulberry32(seed);
+  const out: ContractScenario[] = [];
+  for (let i = 0; i < count; i++) {
+    const omitProfile = rand() < 0.1;
+    out.push({
+      name: `random #${i}`,
+      avgPm25: Math.round(rand() * 15000) / 100, // 0 - 150 µg/m³
+      actualDays: Math.floor(rand() * 1200),
+      profile: omitProfile
+        ? null
+        : {
+            age: rand() < 0.15 ? null : Math.floor(rand() * 100),
+            gender: rand() < 0.2 ? null : pickOne(rand, GENDERS),
+            chronic_conditions: pickSubset(rand, CONDITIONS),
+            smoking_status: rand() < 0.15 ? null : pickOne(rand, SMOKING),
+            outdoor_hours: rand() < 0.15 ? null : pickOne(rand, OUTDOOR),
+            protection_methods: pickSubset(rand, PROTECTION),
+          },
+    });
+  }
+  return out;
+}
+
+function assertSameResult(s: ContractScenario): void {
+  const backendResult = calculateLungRisk({
+    avgPm25Lookback: s.avgPm25,
+    actualDataDays: s.actualDays,
+    profile: s.profile as HealthProfileInput | null,
+  });
+  const frontendResult = calculateLocalRiskFallback(
+    s.avgPm25,
+    s.actualDays,
+    s.profile,
+  );
+  // ทุก field ต้องตรงกัน 100% (ยกเว้นข้อความ disclaimer ซึ่งเป็นข้อความเดียวกันแต่ประกาศแยกไฟล์)
+  const { disclaimer: _fd, ...frontendRest } = frontendResult;
+  const { disclaimer: _bd, ...backendRest } = backendResult;
+  assert.deepStrictEqual(frontendRest, backendRest, `Mismatch in scenario: ${s.name}`);
+  assert.equal(_fd, _bd, 'Medical disclaimer text must be identical');
+}
+
+describe('Risk Calculation Contract Test (randomized sweep, seeded)', () => {
+  it('backend and frontend agree on 500 randomized profiles', () => {
+    for (const s of generateRandomScenarios(500, 20261209)) {
+      assertSameResult(s);
+    }
+  });
+
+  it('risk-level mapping is identical for every score 0-100', () => {
+    for (let score = 0; score <= 100; score++) {
+      assert.equal(getRiskLevelFromScore(score), mapScoreToRiskLevel(score));
+    }
+  });
+});
 
 describe('Risk Calculation Contract Test (Backend risk-engine vs Frontend local-calculator)', () => {
   for (const s of SCENARIOS) {
     it(`produces identical outputs for: ${s.name}`, () => {
+      assertSameResult(s);
       const backendResult = calculateLungRisk({
         avgPm25Lookback: s.avgPm25,
         actualDataDays: s.actualDays,

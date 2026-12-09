@@ -5,6 +5,8 @@
  * - docs/design/ui-reference/design-system-and-motion.md
  */
 
+import { RISK_MODEL_CONFIG } from './risk-weights.config.ts';
+
 export type RiskLevel = 'low' | 'moderate' | 'high' | 'critical';
 
 export interface RiskLevelTheme {
@@ -92,8 +94,9 @@ export const RISK_LEVEL_THEMES: Record<RiskLevel, RiskLevelTheme> = {
 };
 
 export function getRiskLevelFromScore(score: number): RiskLevel {
-  if (score <= 25) return 'low';
-  if (score <= 50) return 'moderate';
-  if (score <= 75) return 'high';
+  const t = RISK_MODEL_CONFIG.riskLevelThresholds;
+  if (score <= t.lowMax) return 'low';
+  if (score <= t.moderateMax) return 'moderate';
+  if (score <= t.highMax) return 'high';
   return 'critical';
 }
