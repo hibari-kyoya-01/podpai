@@ -11,7 +11,7 @@ html,
 body {
   background-color: var(--surface-bg);
   color: #0F172A;
-  font-family: var(--font-ibm-plex-thai), var(--font-noto-thai), system-ui, sans-serif;
+  font-family: var(--font-ibm-plex-thai), system-ui, sans-serif;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }

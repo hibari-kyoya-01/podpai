@@ -1,18 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans_Thai, Noto_Sans_Thai } from 'next/font/google';
+import { IBM_Plex_Sans_Thai } from 'next/font/google';
 import './globals.css';
 
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   subsets: ['thai', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-ibm-plex-thai',
-  display: 'swap',
-});
-
-const notoSansThai = Noto_Sans_Thai({
-  subsets: ['thai', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-thai',
   display: 'swap',
 });
 
@@ -36,7 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      className={`${ibmPlexSansThai.variable} ${notoSansThai.variable}`}
+      className={ibmPlexSansThai.variable}
     >
       <body className="min-h-dvh bg-[#F8FAFC] text-slate-900">
         {children}
