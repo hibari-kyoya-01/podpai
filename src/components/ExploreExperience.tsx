@@ -213,6 +213,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
               <h2 className="mb-1 text-2xl font-bold text-slate-900">365 วันที่ผ่านมา</h2>
               <p className="mb-4 text-slate-600">ฝุ่นสูง {counts.high} วัน | ปานกลาง {counts.medium} วัน | ฝุ่นน้อย {counts.low} วัน</p>
               <Pm25CalendarHeatmap series={series} />
+              <div className="mt-3"><MedicalDisclaimer variant="compact" /></div>
             </div>
           </Chapter>
 

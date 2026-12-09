@@ -32,6 +32,8 @@
 - [x] ค้นหาพื้นที่: จังหวัด/อำเภอเมือง > อำเภออื่น > ตำบล (test เชียงใหม่)
 - [x] S5: deploy Vercel (PR #2 merged 2026-12-09) + ผู้ใช้ทดสอบ LINE in-app browser ผ่าน
 - [x] ปุ่มแชร์การ์ด (Web Share API, fallback คัดลอกลิงก์)
+- [x] S5 เน็ตช้า: หน้าแรกโหลดรวม ~355KB (JS 200KB, ฟอนต์ 141KB) → ตัดฟอนต์ Noto Sans Thai ที่ซ้ำออก; รายชื่อพื้นที่ 102KB (gzip) โหลดเมื่อเริ่มค้นหาเท่านั้น
+- [x] Disclaimer ครบทุก section ผลลัพธ์ (บท 1–3, Simulator, Result Card)
 - [ ] S5 ทดสอบ LINE in-app browser / เน็ตช้า + deploy Vercel
 
 ## Notes / Blockers
