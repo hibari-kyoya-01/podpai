@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
       return jsonSuccess({ profile: data ?? null }, 200, requestId);
     }
 
-    if (req.method === 'PUT') {
+    if (req.method === 'PUT' || req.method === 'POST') {
       const rawBody = await parseJsonBody(req);
       const body = parseWithSchema(
         SaveHealthProfileRequestSchema,

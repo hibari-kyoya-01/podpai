@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AppError } from './errors.ts';
+import { logEvent } from './logger.ts';
 import { UUID_SCHEMA } from './validation.ts';
 
 export interface SessionRecord {
@@ -46,6 +47,10 @@ export async function createAnonymousSession(
     .single();
 
   if (error || !data) {
+    logEvent('error', 'session_create_failed', {
+      code: error?.code,
+      message: error?.message,
+    });
     throw new AppError(
       'DATABASE_ERROR',
       'ไม่สามารถสร้างเซสชันใหม่ได้',

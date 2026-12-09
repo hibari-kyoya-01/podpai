@@ -167,122 +167,172 @@ Deno.serve(async (req: Request) => {
 
       // 1) กรณีส่ง Link Code เพื่อจับคู่ session_id <-> LINE user
       if (code) {
-        const { data: linkRow, error: lookupErr } = await supabase
-          .from('line_links')
-          .select(
-            'id, session_id, location_id, status, code_expires_at, alert_pm25_threshold',
-          )
-          .eq('link_code', code)
-          .maybeSingle();
-
-        if (lookupErr) {
-          logEvent('error', 'line_link_lookup_failed', {
-            request_id: requestId,
-          });
-          continue;
-        }
-
-        if (!linkRow) {
-          if (event.replyToken) {
-            await replyLineMessages(
-              event.replyToken,
-              [
-                {
-                  type: 'text',
-                  text: 'ไม่พบรหัสเชื่อมต่อนี้ครับ กรุณากดสร้างรหัสใหม่จากหน้าเว็บปอดภัย',
-                  quickReply: DEFAULT_LINE_QUICK_REPLY,
-                },
-              ],
-              channelAccessToken,
-            );
-          }
-          continue;
-        }
-
-        if (linkRow.status !== 'pending') {
-          if (event.replyToken) {
-            await replyLineMessages(
-              event.replyToken,
-              [
-                {
-                  type: 'text',
-                  text:
-                    linkRow.status === 'linked'
-                      ? 'รหัสนี้ถูกเชื่อมต่อเรียบร้อยแล้วครับ ระบบจะแจ้งเตือนค่าฝุ่นให้คุณทุกเช้า 07:00 น.'
-                      : 'รหัสเชื่อมต่อนี้หมดอายุแล้ว กรุณากดสร้างรหัสใหม่จากหน้าเว็บปอดภัย',
-                  quickReply: DEFAULT_LINE_QUICK_REPLY,
-                },
-              ],
-              channelAccessToken,
-            );
-          }
-          continue;
-        }
-
-        if (new Date(linkRow.code_expires_at).getTime() <= Date.now()) {
-          await supabase
+        try {
+          const { data: linkRow, error: lookupErr } = await supabase
             .from('line_links')
-            .update({ status: 'expired' })
-            .eq('id', linkRow.id);
+            .select(
+              'id, session_id, location_id, status, code_expires_at, alert_pm25_threshold',
+            )
+            .eq('link_code', code)
+            .maybeSingle();
 
-          if (event.replyToken) {
-            await replyLineMessages(
-              event.replyToken,
-              [
-                {
-                  type: 'text',
-                  text: 'รหัสเชื่อมต่อหมดอายุแล้ว (เกิน 15 นาที) กรุณากดสร้างรหัสใหม่จากหน้าเว็บครับ',
-                  quickReply: DEFAULT_LINE_QUICK_REPLY,
-                },
-              ],
-              channelAccessToken,
-            );
+          if (lookupErr) {
+            logEvent('error', 'line_link_lookup_failed', {
+              request_id: requestId,
+              code: lookupErr.code,
+              message: lookupErr.message,
+            });
+            if (event.replyToken) {
+              await replyLineMessages(
+                event.replyToken,
+                [
+                  {
+                    type: 'text',
+                    text: 'ขออภัย ระบบไม่สามารถตรวจสอบรหัสเชื่อมต่อได้ในขณะนี้ กรุณาลองใหม่อีกครั้งครับ',
+                    quickReply: DEFAULT_LINE_QUICK_REPLY,
+                  },
+                ],
+                channelAccessToken,
+              );
+            }
+            continue;
           }
-          continue;
-        }
 
-        const encryptedUserId = await encryptLineUserId(
-          lineUserId,
-          encryptionKey,
-        );
+          if (!linkRow) {
+            if (event.replyToken) {
+              await replyLineMessages(
+                event.replyToken,
+                [
+                  {
+                    type: 'text',
+                    text: 'ไม่พบรหัสเชื่อมต่อนี้ในระบบครับ (อาจหมดอายุหรือยังไม่ถูกสร้างบนเซิร์ฟเวอร์) กรุณากดสร้างรหัสใหม่จากหน้าเว็บปอดภัย',
+                    quickReply: DEFAULT_LINE_QUICK_REPLY,
+                  },
+                ],
+                channelAccessToken,
+              );
+            }
+            continue;
+          }
 
-        const { error: updateErr } = await supabase
-          .from('line_links')
-          .update({
-            status: 'linked',
-            line_user_id_hash: userHash,
-            line_user_id_encrypted: encryptedUserId,
-            linked_at: new Date().toISOString(),
-          })
-          .eq('id', linkRow.id)
-          .eq('status', 'pending');
+          if (linkRow.status !== 'pending') {
+            if (event.replyToken) {
+              await replyLineMessages(
+                event.replyToken,
+                [
+                  {
+                    type: 'text',
+                    text:
+                      linkRow.status === 'linked'
+                        ? 'รหัสนี้ถูกเชื่อมต่อเรียบร้อยแล้วครับ ระบบจะแจ้งเตือนค่าฝุ่นให้คุณทุกเช้า 07:00 น.'
+                        : 'รหัสเชื่อมต่อนี้หมดอายุแล้ว กรุณากดสร้างรหัสใหม่จากหน้าเว็บปอดภัย',
+                    quickReply: DEFAULT_LINE_QUICK_REPLY,
+                  },
+                ],
+                channelAccessToken,
+              );
+            }
+            continue;
+          }
 
-        if (updateErr) {
-          logEvent('error', 'line_link_update_failed', {
+          if (new Date(linkRow.code_expires_at).getTime() <= Date.now()) {
+            await supabase
+              .from('line_links')
+              .update({ status: 'expired' })
+              .eq('id', linkRow.id);
+
+            if (event.replyToken) {
+              await replyLineMessages(
+                event.replyToken,
+                [
+                  {
+                    type: 'text',
+                    text: 'รหัสเชื่อมต่อหมดอายุแล้ว (เกิน 15 นาที) กรุณากดสร้างรหัสใหม่จากหน้าเว็บครับ',
+                    quickReply: DEFAULT_LINE_QUICK_REPLY,
+                  },
+                ],
+                channelAccessToken,
+              );
+            }
+            continue;
+          }
+
+          const encryptedUserId = await encryptLineUserId(
+            lineUserId,
+            encryptionKey,
+          );
+
+          const { error: updateErr } = await supabase
+            .from('line_links')
+            .update({
+              status: 'linked',
+              line_user_id_hash: userHash,
+              line_user_id_encrypted: encryptedUserId,
+              linked_at: new Date().toISOString(),
+            })
+            .eq('id', linkRow.id)
+            .eq('status', 'pending');
+
+          if (updateErr) {
+            logEvent('error', 'line_link_update_failed', {
+              request_id: requestId,
+              line_link_id: linkRow.id,
+              code: updateErr.code,
+              message: updateErr.message,
+            });
+            if (event.replyToken) {
+              await replyLineMessages(
+                event.replyToken,
+                [
+                  {
+                    type: 'text',
+                    text: 'ขออภัย ไม่สามารถบันทึกการเชื่อมต่อบัญชีได้ในขณะนี้ กรุณากดสร้างรหัสใหม่จากหน้าเว็บแล้วลองอีกครั้งครับ',
+                    quickReply: DEFAULT_LINE_QUICK_REPLY,
+                  },
+                ],
+                channelAccessToken,
+              );
+            }
+            continue;
+          }
+
+          logEvent('info', 'line_link_paired', {
             request_id: requestId,
             line_link_id: linkRow.id,
+            session_id: linkRow.session_id,
           });
-          continue;
-        }
 
-        logEvent('info', 'line_link_paired', {
-          request_id: requestId,
-          line_link_id: linkRow.id,
-          session_id: linkRow.session_id,
-        });
-
-        if (event.replyToken) {
-          await replyLineMessages(
-            event.replyToken,
-            [
-              {
-                type: 'text',
-                text: `เชื่อมต่อสำเร็จแล้วครับ! ✅\n\nปอดภัยจะช่วยติดตามค่าฝุ่น PM2.5 ในพื้นที่ของคุณ (รวมพยากรณ์ล่วงหน้า 3 วัน) และส่งแจ้งเตือนทุกเช้า 07:00 น. เมื่อค่าฝุ่นเกิน ${linkRow.alert_pm25_threshold} µg/m³\n\n*ค่าประมาณเพื่อสร้างความตระหนักรู้ ไม่ใช่คำแนะนำทางการแพทย์`,
-                quickReply: DEFAULT_LINE_QUICK_REPLY,
-              },
-            ],
-            channelAccessToken,
-          );
+          if (event.replyToken) {
+            await replyLineMessages(
+              event.replyToken,
+              [
+                {
+                  type: 'text',
+                  text: `เชื่อมต่อสำเร็จแล้วครับ! ✅\n\nปอดภัยจะช่วยติดตามค่าฝุ่น PM2.5 ในพื้นที่ของคุณ (รวมพยากรณ์ล่วงหน้า 3 วัน) และส่งแจ้งเตือนทุกเช้า 07:00 น. เมื่อค่าฝุ่นเกิน ${linkRow.alert_pm25_threshold} µg/m³\n\n*ค่าประมาณเพื่อสร้างความตระหนักรู้ ไม่ใช่คำแนะนำทางการแพทย์`,
+                  quickReply: DEFAULT_LINE_QUICK_REPLY,
+                },
+              ],
+              channelAccessToken,
+            );
+          }
+        } catch (linkErr) {
+          logEvent('error', 'line_link_unexpected_error', {
+            request_id: requestId,
+            message: linkErr instanceof Error ? linkErr.message : String(linkErr),
+          });
+          if (event.replyToken) {
+            await replyLineMessages(
+              event.replyToken,
+              [
+                {
+                  type: 'text',
+                  text: 'ขออภัย เกิดข้อผิดพลาดระหว่างเชื่อมต่อรหัส กรุณากดสร้างรหัสใหม่จากหน้าเว็บแล้วลองอีกครั้งครับ',
+                  quickReply: DEFAULT_LINE_QUICK_REPLY,
+                },
+              ],
+              channelAccessToken,
+            );
+          }
         }
         continue;
       }

@@ -342,13 +342,21 @@ ALTER TABLE public.line_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_logs ENABLE ROW LEVEL SECURITY;
 
 -- ปิดสิทธิ์ direct access จาก anon และ authenticated ทั้งหมดในตารางข้อมูลผู้ใช้
--- (service_role ใน Edge Functions ยังทำงานได้ตามปกติ)
+-- และให้สิทธิ์ service_role (ใช้งานใน Edge Functions) อย่างชัดเจน
 REVOKE ALL ON public.user_sessions FROM anon, authenticated;
 REVOKE ALL ON public.health_profiles FROM anon, authenticated;
 REVOKE ALL ON public.locations FROM anon, authenticated;
 REVOKE ALL ON public.risk_results FROM anon, authenticated;
 REVOKE ALL ON public.line_links FROM anon, authenticated;
 REVOKE ALL ON public.notification_logs FROM anon, authenticated;
+
+GRANT ALL ON public.user_sessions TO service_role;
+GRANT ALL ON public.health_profiles TO service_role;
+GRANT ALL ON public.locations TO service_role;
+GRANT ALL ON public.air_quality_cache TO service_role;
+GRANT ALL ON public.risk_results TO service_role;
+GRANT ALL ON public.line_links TO service_role;
+GRANT ALL ON public.notification_logs TO service_role;
 
 -- air_quality_cache ไม่มีข้อมูลส่วนบุคคล สามารถอนุญาตให้ anon อ่านได้หากต้องการ
 -- หรือจำกัดไว้ที่ Edge Functions เช่นเดียวกัน (ในที่นี้อนุญาตเฉพาะ SELECT สำหรับข้อมูลสาธารณะ)
