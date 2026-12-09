@@ -21,6 +21,8 @@ import type {
   SelectedLocation,
   SimulationResult,
 } from '@/types/lung-simulator';
+import type { AirQualityResult } from '@/types/lung-simulator';
+import { EMPTY_ANSWERS, type QuestionnaireAnswers } from '@/types/questionnaire';
 
 /**
  * Key เดิมสำหรับ session_id ใน sessionStorage (คงไว้เพื่อความเข้ากันได้กับ session ที่เปิดค้างอยู่)
@@ -145,6 +147,15 @@ interface LungSimulatorStore {
   lineLink: PendingLineLink | null;
   /** true เมื่อกู้คืนสถานะจาก localStorage เสร็จแล้ว (ป้องกันหน้าจอกระพริบ) */
   hasHydrated: boolean;
+  /** v1.1: ข้อมูลฝุ่นของพื้นที่ที่สำรวจ (รวม daily_series) */
+  exploreAir: AirQualityResult | null;
+  /** v1.1: คำตอบ 18 ข้อ (optional ทุกข้อ) */
+  answers: QuestionnaireAnswers;
+  setExploreAir: (air: AirQualityResult | null) => void;
+  updateAnswers: (partial: Partial<QuestionnaireAnswers>) => void;
+  /** v1.1: สถานะปุ่ม [Toggle] จำลองการปรับพฤติกรรม */
+  simToggles: Record<string, boolean>;
+  setSimToggle: (key: string, on: boolean) => void;
 
   hydrateSessionId: () => string | null;
   setSessionId: (sessionId: string | null) => void;
@@ -175,6 +186,9 @@ type PersistedAssessmentState = Pick<
   | 'healthProfile'
   | 'simulationResult'
   | 'lineLink'
+  | 'exploreAir'
+  | 'answers'
+  | 'simToggles'
 >;
 
 const INITIAL_STATE = {
@@ -191,6 +205,9 @@ const INITIAL_STATE = {
   simulationResult: null,
   cardUrls: {},
   lineLink: null,
+  exploreAir: null,
+  answers: EMPTY_ANSWERS,
+  simToggles: {} as Record<string, boolean>,
 } satisfies Partial<LungSimulatorStore>;
 
 /**
@@ -208,6 +225,8 @@ export function normalizeRestoredFlow(
     return location && !skipHealthData ? 'form' : 'landing';
   }
   if (flowStep === 'form' && !location) return 'landing';
+  if (flowStep === 'questions' && !location) return 'landing';
+  if (flowStep === 'result_v11' && !simulationResult) return location ? 'questions' : 'landing';
   return flowStep;
 }
 
@@ -276,6 +295,17 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
     });
 
     if (isBackendConfigured()) {
+      // v1.1: ส่งคำตอบ 18 ข้อ (ข้อมูลสุขภาพ optional; ห้าม log)
+      const answersV11 = state.exploreAir
+        ? {
+            ...state.answers,
+            age:
+              typeof state.answers.age === 'number' && Number.isFinite(state.answers.age)
+                ? Math.min(77, Math.max(5, Math.round(state.answers.age)))
+                : null,
+          }
+        : undefined;
+
       const executeBackendFlow = async (forceNewSession: boolean) => {
         let activeSessionId = forceNewSession
           ? null
@@ -293,6 +323,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
           consent_given: state.consentAccepted,
           skip_health_data: skipHealth,
           profile: skipHealth ? undefined : state.healthProfile,
+          answers_v1_1: answersV11,
         });
 
         set({ loadingStage: 'fetching_air_quality' });
@@ -300,6 +331,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
           location: selectedLocation,
           health_profile: skipHealth ? null : state.healthProfile,
           use_saved_profile: !skipHealth,
+          answers_v1_1: answersV11,
         });
 
         set({ loadingStage: 'calculating_risk' });
@@ -442,6 +474,14 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
 
   setHasHydrated: (hasHydrated) => set({ hasHydrated }),
 
+  setExploreAir: (exploreAir) => set({ exploreAir }),
+
+  setSimToggle: (key, on) =>
+    set((state) => ({ simToggles: { ...state.simToggles, [key]: on } })),
+
+  updateAnswers: (partial) =>
+    set((state) => ({ answers: { ...state.answers, ...partial } })),
+
   resetAssessment: () => {
     writeSessionIdToStorage(null);
     useLungSimulatorStore.persist.clearStorage();
@@ -466,6 +506,9 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
         healthProfile: state.healthProfile,
         simulationResult: state.simulationResult,
         lineLink: state.lineLink,
+        exploreAir: state.exploreAir,
+        answers: state.answers,
+        simToggles: state.simToggles,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<PersistedAssessmentState>;
@@ -476,6 +519,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
             ...INITIAL_HEALTH_PROFILE,
             ...(saved.healthProfile ?? {}),
           },
+          answers: { ...EMPTY_ANSWERS, ...(saved.answers ?? {}) },
           formStepIndex: Math.max(0, Math.min(4, saved.formStepIndex ?? 0)),
         };
         merged.flowStep = normalizeRestoredFlow(merged);

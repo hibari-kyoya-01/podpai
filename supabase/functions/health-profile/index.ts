@@ -97,7 +97,12 @@ Deno.serve(async (req: Request) => {
 
       const { data, error } = await supabase
         .from('health_profiles')
-        .upsert(upsertRow, { onConflict: 'session_id' })
+        .upsert(
+          body.answers_v1_1
+            ? { ...upsertRow, profile_version: 'v1.1', answers_v1_1: body.answers_v1_1 }
+            : upsertRow,
+          { onConflict: 'session_id' },
+        )
         .select('id, session_id, consent_given, consent_version, updated_at')
         .single();
 

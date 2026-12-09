@@ -347,3 +347,23 @@ describe('Air Quality Service (Cache-first + Open-Meteo + Air4Thai fallback)', (
     assert.equal(forecast.peak_pm25_avg, 35);
   });
 });
+
+describe('daily_series (v1.1 additive)', () => {
+  it('summary exposes valid daily values sorted by date for the heatmap', async () => {
+    const { summarizeAirQualityRecords } = await import('../../supabase/functions/_shared/air-quality.ts');
+    const records: AirQualityDayRecord[] = [
+      { data_date: '2026-01-02', pm25_avg: 40.26, pm25_max: 50, source: 'open_meteo', is_historical: true },
+      { data_date: '2026-01-01', pm25_avg: 12, pm25_max: 20, source: 'open_meteo', is_historical: true },
+      { data_date: '2026-01-03', pm25_avg: null, pm25_max: null, source: 'open_meteo', is_historical: true },
+    ];
+    const s = summarizeAirQualityRecords(records, 13.75, 100.5, 365, {
+      cacheHit: true,
+      isRealtimeFallback: false,
+      dataSource: 'open_meteo',
+    });
+    assert.deepEqual(s.daily_series, [
+      { date: '2026-01-01', pm25_avg: 12 },
+      { date: '2026-01-02', pm25_avg: 40.3 },
+    ]);
+  });
+});

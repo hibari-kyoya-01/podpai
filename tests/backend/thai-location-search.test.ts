@@ -62,4 +62,14 @@ describe('Thai location dataset & search', () => {
     assert.equal(hatyai?.province, 'สงขลา');
     assert.match(formatEntryDisplayName(hatyai!), /สงขลา$/);
   });
+
+  it('ranks the province / Mueang district before a same-named subdistrict elsewhere', () => {
+    const r = searchThaiLocations(index, 'เชียงใหม่');
+    assert.equal(r[0].province, 'เชียงใหม่');
+    assert.equal(r[0].kind, 'district');
+    assert.match(r[0].districtLabel, /เมืองเชียงใหม่/);
+    const firstSub = r.findIndex((e) => e.kind === 'subdistrict');
+    const lastCmDistrict = r.map((e) => e.kind === 'district' && e.province === 'เชียงใหม่').lastIndexOf(true);
+    assert.ok(firstSub === -1 || firstSub > lastCmDistrict);
+  });
 });

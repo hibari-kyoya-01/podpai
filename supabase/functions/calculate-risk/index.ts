@@ -10,7 +10,8 @@ import {
   parseJsonBody,
 } from '../_shared/errors.ts';
 import { logEvent } from '../_shared/logger.ts';
-import { calculateLungRisk } from '../_shared/risk-engine.ts';
+import { calculateLungRisk, calculateRiskV11 } from '../_shared/risk-engine.ts';
+import { EMPTY_ANSWERS, type QuestionnaireAnswers } from '../../../src/types/questionnaire.ts';
 import {
   extractSessionId,
   requireValidSession,
@@ -111,9 +112,30 @@ Deno.serve(async (req: Request) => {
       profile: profileForCalc,
     });
 
+    // 4.1 v1.1: คำนวณ RR จากคำตอบ 18 ข้อ (ถ้ามี) ด้วย primitive เดียวกับ client
+    let answersV11 = (body.answers_v1_1 ?? null) as Partial<QuestionnaireAnswers> | null;
+    if (!answersV11 && body.use_saved_profile) {
+      const { data: savedV11 } = await supabase
+        .from('health_profiles')
+        .select('answers_v1_1')
+        .eq('session_id', sessionId)
+        .maybeSingle();
+      answersV11 = (savedV11?.answers_v1_1 as Partial<QuestionnaireAnswers> | null) ?? null;
+    }
+    const riskV11 = answersV11
+      ? calculateRiskV11(
+          { ...EMPTY_ANSWERS, ...answersV11, indoor_sources: answersV11.indoor_sources ?? [] },
+          airQuality.avg_pm25_lookback,
+          (airQuality.daily_series ?? []).map((d) => ({ date: d.date, pm25: d.pm25_avg })),
+        )
+      : null;
+
     // 4.5 ตรวจสอบ Risk Score Cache (ถ้า input เดิมและค่าฝุ่นไม่เปลี่ยน ใช้ผลเดิมภายใน 2 ชม.)
     const twoHoursAgoIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-    const { data: cachedRisk } = await supabase
+    // v1.1: ไม่ใช้ cache เมื่อมีคำตอบ 18 ข้อ (ต้องบันทึกผล RR ใหม่เสมอ)
+    const { data: cachedRisk } = riskV11
+      ? { data: null }
+      : await supabase
       .from('risk_results')
       .select('id, created_at')
       .eq('session_id', sessionId)
@@ -143,6 +165,7 @@ Deno.serve(async (req: Request) => {
           location: savedLocation,
           air_quality: airQuality,
           risk: riskResult,
+          risk_v11: riskV11,
         },
         200,
         requestId,
@@ -164,6 +187,16 @@ Deno.serve(async (req: Request) => {
         actual_data_days: riskResult.actual_data_days,
         formula_version: riskResult.formula_version,
         data_source: airQuality.data_source,
+        ...(riskV11
+          ? {
+              effective_multiplier: riskV11.effective_multiplier,
+              rr_mean: riskV11.rr_mean,
+              rr_lower: riskV11.rr_lower,
+              rr_upper: riskV11.rr_upper,
+              heatmap_summary: riskV11.heatmap_summary,
+              curve_summary: { ...riskV11.curve_summary, formula_version: riskV11.formula_version },
+            }
+          : {}),
       })
       .select('id, created_at')
       .single();
@@ -194,6 +227,7 @@ Deno.serve(async (req: Request) => {
         location: savedLocation,
         air_quality: airQuality,
         risk: riskResult,
+        risk_v11: riskV11,
       },
       200,
       requestId,

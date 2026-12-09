@@ -122,12 +122,39 @@ export const HealthProfileSchema = z.object({
     .optional(),
 });
 
+
+/** v1.1: คำตอบ 18 ข้อ (optional ทุกข้อ) — ค่าที่อนุญาตตรงกับ src/data/questionnaire-v1.1.ts */
+const opt = <T extends [string, ...string[]]>(v: T) => z.enum(v).nullable().optional();
+export const AnswersV11Schema = z
+  .object({
+    age: z.number().int().min(5).max(77).nullable().optional(),
+    outdoor_duration: opt(['none', 'some', 'half_day', 'almost_all_day']),
+    primary_environment: opt(['home_ac', 'office', 'open_home', 'outdoor']),
+    commute_mode: opt(['wfh', 'car_closed_ac', 'bts_mrt', 'bus_songthaew', 'motorcycle', 'walk_bike']),
+    commute_duration: opt(['under_30', '30_90', 'over_90']),
+    residence_enclosure: opt(['aircon_tight', 'aircon_standard', 'fan_open_window', 'open_house']),
+    workplace_type: opt(['office_filtered', 'semi_open', 'outdoor']),
+    close_window_high_pm: opt(['always', 'sometimes', 'never']),
+    outdoor_exercise_freq: opt(['never', '1_2', '3_4', '5_plus']),
+    exercise_type: opt(['brisk_walk', 'run', 'cycle', 'other_outdoor', 'gym']),
+    exercise_time: opt(['dawn', 'evening', 'indoor']),
+    work_exertion: opt(['none', 'light', 'heavy']),
+    mask_type: opt(['none', 'cloth', 'surgical', 'kf94_kn95', 'n95']),
+    mask_fit: opt(['tight_checked', 'normal', 'loose_frequent']),
+    air_purifier: opt(['none', 'occasional', 'continuous']),
+    check_aqi_habit: opt(['daily', 'sometimes', 'never']),
+    is_vulnerable: z.boolean().nullable().optional(),
+    indoor_sources: z.array(z.enum(['cigarette', 'incense', 'heavy_cooking', 'burning_waste'])).max(4).optional(),
+  })
+  .strict();
+
 export const SaveHealthProfileRequestSchema = z.object({
   session_id: UUID_SCHEMA.optional(),
   consent_given: z.boolean(),
   consent_version: z.string().trim().max(32).optional().default('v1'),
   skip_health_data: z.boolean().optional().default(false),
   profile: HealthProfileSchema.optional(),
+  answers_v1_1: AnswersV11Schema.optional(),
 });
 
 export const CalculateRiskRequestSchema = z.object({
@@ -135,6 +162,7 @@ export const CalculateRiskRequestSchema = z.object({
   location: LocationSchema,
   health_profile: HealthProfileSchema.nullable().optional(),
   use_saved_profile: z.boolean().optional().default(true),
+  answers_v1_1: AnswersV11Schema.optional(),
 });
 
 export const CreateLineLinkRequestSchema = z.object({
