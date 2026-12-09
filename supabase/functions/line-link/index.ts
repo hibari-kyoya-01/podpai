@@ -11,9 +11,11 @@ import {
   requireValidSession,
 } from '../_shared/session.ts';
 import { getSupabaseAdmin } from '../_shared/supabase.ts';
+import type { RiskLevel } from '../_shared/types.ts';
 import {
   CreateLineLinkRequestSchema,
   parseWithSchema,
+  resolveDefaultAlertThreshold,
 } from '../_shared/validation.ts';
 
 function generateLinkCode(length = 8): string {
@@ -50,6 +52,25 @@ Deno.serve(async (req: Request) => {
     const supabase = getSupabaseAdmin();
     await requireValidSession(supabase, sessionId);
 
+    // หากไม่ได้ส่ง threshold มาตรงๆ ให้ผูกกับ risk_level ของผู้ใช้โดยอัตโนมัติ
+    let resolvedRiskLevel: RiskLevel | null = body.risk_level ?? null;
+    if (!resolvedRiskLevel && body.alert_pm25_threshold === undefined) {
+      const { data: latestRisk } = await supabase
+        .from('risk_results')
+        .select('risk_level')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestRisk?.risk_level) {
+        resolvedRiskLevel = latestRisk.risk_level as RiskLevel;
+      }
+    }
+
+    const alertThreshold =
+      body.alert_pm25_threshold ??
+      resolveDefaultAlertThreshold(resolvedRiskLevel);
+
     const linkCode = generateLinkCode(8);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
@@ -60,7 +81,7 @@ Deno.serve(async (req: Request) => {
         location_id: body.location_id ?? null,
         link_code: linkCode,
         status: 'pending',
-        alert_pm25_threshold: body.alert_pm25_threshold,
+        alert_pm25_threshold: alertThreshold,
         code_expires_at: expiresAt,
       })
       .select('id, link_code, status, alert_pm25_threshold, code_expires_at')

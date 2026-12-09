@@ -62,6 +62,31 @@ export const LOCATION_LABEL_VALUES = [
   'other',
 ] as const;
 
+export const RISK_LEVEL_VALUES = [
+  'low',
+  'moderate',
+  'high',
+  'critical',
+] as const;
+
+export const ALLOWED_ALERT_THRESHOLDS = [25, 37.5, 50] as const;
+
+export type AllowedAlertThreshold = (typeof ALLOWED_ALERT_THRESHOLDS)[number];
+
+/**
+ * จับคู่เกณฑ์แจ้งเตือน PM2.5 เริ่มต้นตามระดับความเสี่ยงของผู้ใช้
+ * - กลุ่มเสี่ยงสูง / วิกฤต -> 25 µg/m³ (เตือนเร็วขึ้น)
+ * - กลุ่มทั่วไป (low / moderate) -> 37.5 µg/m³ (เกณฑ์มาตรฐานไทย)
+ */
+export function resolveDefaultAlertThreshold(
+  riskLevel?: (typeof RISK_LEVEL_VALUES)[number] | null,
+): AllowedAlertThreshold {
+  if (riskLevel === 'high' || riskLevel === 'critical') {
+    return 25;
+  }
+  return 37.5;
+}
+
 const sanitizedOptionalPlaceName = z
   .string()
   .trim()
@@ -127,12 +152,14 @@ export const CalculateRiskRequestSchema = z.object({
 export const CreateLineLinkRequestSchema = z.object({
   session_id: UUID_SCHEMA.optional(),
   location_id: UUID_SCHEMA.nullable().optional(),
+  risk_level: z.enum(RISK_LEVEL_VALUES).optional(),
   alert_pm25_threshold: z
-    .number()
-    .min(5, 'ค่า threshold ต้องไม่ต่ำกว่า 5 µg/m³')
-    .max(250, 'ค่า threshold ต้องไม่เกิน 250 µg/m³')
-    .optional()
-    .default(37.5),
+    .union([z.literal(25), z.literal(37.5), z.literal(50)], {
+      errorMap: () => ({
+        message: 'เกณฑ์แจ้งเตือนต้องเป็น 25, 37.5 หรือ 50 µg/m³ เท่านั้น',
+      }),
+    })
+    .optional(),
 });
 
 export function isWithinThailand(lat: number, lng: number): boolean {

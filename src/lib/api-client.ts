@@ -240,12 +240,14 @@ export interface LineLinkResponse {
 
 export async function createLineLinkApi(
   sessionId: string,
-  alertPm25Threshold: number,
+  alertPm25Threshold: 25 | 37.5 | 50,
+  riskLevel?: 'low' | 'moderate' | 'high' | 'critical',
 ): Promise<LineLinkResponse> {
   return requestEdgeFunction<LineLinkResponse>('line-link', {
     method: 'POST',
     sessionId,
     body: {
+      risk_level: riskLevel,
       alert_pm25_threshold: alertPm25Threshold,
     },
     timeoutMs: 10000,

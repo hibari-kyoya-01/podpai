@@ -4,7 +4,7 @@ import {
   getAirQualityForecastForLocation,
 } from '../_shared/air-quality.ts';
 import { AppError, jsonError, jsonSuccess } from '../_shared/errors.ts';
-import { decryptLineUserId } from '../_shared/line-crypto.ts';
+import { decryptLineUserId, timingSafeEqual } from '../_shared/line-crypto.ts';
 import {
   buildDailyPm25FlexMessage,
   type LineMessagePayload,
@@ -49,11 +49,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const cronSecret = Deno.env.get('CRON_SECRET')?.trim();
-    const authHeader = req.headers
-      .get('authorization')
-      ?.replace(/^Bearer\s+/i, '')
-      .trim();
-    if (cronSecret && authHeader !== cronSecret) {
+    const rawAuth = req.headers.get('authorization')?.trim() ?? '';
+    const bearerMatch = rawAuth.match(/^Bearer\s+(.+)$/i);
+    const authToken = bearerMatch ? bearerMatch[1].trim() : '';
+    if (!cronSecret || !authToken || !timingSafeEqual(authToken, cronSecret)) {
       throw new AppError(
         'INVALID_INPUT',
         'ไม่ได้รับอนุญาตให้รัน Cron Job',

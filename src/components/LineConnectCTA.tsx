@@ -10,8 +10,9 @@ import {
   MessageCircle,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
+import type { RiskLevel } from '@/config/risk-levels.config';
 import {
   ApiClientError,
   createLineLinkApi,
@@ -25,11 +26,18 @@ interface LineConnectModalProps {
   onClose: () => void;
 }
 
-const THRESHOLD_PRESETS = [
-  { value: 25, label: 'ไวต่อฝุ่น (25 µg/m³)' },
+type AllowedThreshold = 25 | 37.5 | 50;
+
+const THRESHOLD_PRESETS: { value: AllowedThreshold; label: string }[] = [
+  { value: 25, label: 'ไวต่อฝุ่น / กลุ่มเสี่ยงสูง (25 µg/m³)' },
   { value: 37.5, label: 'มาตรฐานไทย (37.5 µg/m³)' },
   { value: 50, label: 'เริ่มมีผลกระทบ (50 µg/m³)' },
 ];
+
+function getRecommendedThreshold(riskLevel?: RiskLevel): AllowedThreshold {
+  if (riskLevel === 'high' || riskLevel === 'critical') return 25;
+  return 37.5;
+}
 
 export function LineConnectCTA({
   onOpenConnect,
@@ -59,12 +67,18 @@ export function LineConnectCTA({
 
 export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
   const { sessionId, simulationResult } = useLungSimulatorStore();
-  const [threshold, setThreshold] = useState<number>(37.5);
+  const riskLevel = simulationResult?.risk.risk_level;
+  const recommendedThreshold = getRecommendedThreshold(riskLevel);
+  const [threshold, setThreshold] = useState<AllowedThreshold>(recommendedThreshold);
   const [isGenerating, setIsGenerating] = useState(false);
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setThreshold(getRecommendedThreshold(riskLevel));
+  }, [riskLevel, open]);
 
   const handleGenerateCode = async () => {
     setError(null);
@@ -72,7 +86,7 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
 
     if (isBackendConfigured() && sessionId) {
       try {
-        const data = await createLineLinkApi(sessionId, threshold);
+        const data = await createLineLinkApi(sessionId, threshold, riskLevel);
         setLinkCode(data.link_code);
         setDeepLinkUrl(data.deep_link_url);
         setIsGenerating(false);
@@ -179,7 +193,14 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
                         : 'border-slate-200 bg-white text-slate-700'
                     }`}
                   >
-                    <span>{preset.label}</span>
+                    <span>
+                      {preset.label}
+                      {preset.value === recommendedThreshold && (
+                        <span className="ml-1.5 text-[10px] font-bold text-[#0F766E]">
+                          (แนะนำ)
+                        </span>
+                      )}
+                    </span>
                     {threshold === preset.value && (
                       <Check className="w-4 h-4 text-[#06C755]" />
                     )}

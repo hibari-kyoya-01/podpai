@@ -40,11 +40,31 @@ Deno.serve(async (req: Request) => {
     const latParam = Number(rawLat);
     const lngParam = Number(rawLng);
     const rawThreshold = url.searchParams.get('threshold');
-    const alertThreshold =
-      rawThreshold !== null && rawThreshold.trim() !== '' && Number.isFinite(Number(rawThreshold))
-        ? Number(rawThreshold)
-        : DEFAULT_ALERT_PM25_THRESHOLD;
+    let alertThreshold = DEFAULT_ALERT_PM25_THRESHOLD;
+    if (rawThreshold !== null && rawThreshold.trim() !== '') {
+      const parsedThreshold = Number(rawThreshold);
+      if (
+        !Number.isFinite(parsedThreshold) ||
+        parsedThreshold < 5 ||
+        parsedThreshold > 250
+      ) {
+        throw new AppError(
+          'INVALID_INPUT',
+          'ค่า threshold ต้องเป็นตัวเลขระหว่าง 5 ถึง 250 µg/m³',
+          400,
+        );
+      }
+      alertThreshold = parsedThreshold;
+    }
+
     const mode = url.searchParams.get('mode') ?? 'full';
+    if (mode !== 'full' && mode !== 'forecast') {
+      throw new AppError(
+        'INVALID_INPUT',
+        'ค่า mode ต้องเป็น full หรือ forecast เท่านั้น',
+        400,
+      );
+    }
 
     const validatedLocation = validateLocationInThailand({
       lat: latParam,

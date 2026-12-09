@@ -1,12 +1,12 @@
 import {
   getRiskLevelFromScore,
   type RiskLevel,
-} from '@/config/risk-levels.config';
-import { RISK_MODEL_CONFIG } from '@/config/risk-weights.config';
+} from '../config/risk-levels.config.ts';
+import { RISK_MODEL_CONFIG } from '../config/risk-weights.config.ts';
 import type {
   HealthProfileFormState,
   RiskResultData,
-} from '@/types/lung-simulator';
+} from '../types/lung-simulator.ts';
 
 export const MEDICAL_DISCLAIMER_SHORT_TH =
   'ค่าประมาณเชิงเปรียบเทียบเพื่อสร้างความตระหนักรู้ ไม่ใช่การวินิจฉัยทางการแพทย์';
