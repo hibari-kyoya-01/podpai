@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { HealthProfileForm } from '@/components/HealthProfileForm';
 import { ExploreExperience } from '@/components/ExploreExperience';
 import { LandingPage } from '@/components/LandingPage';
+import { QuestionsSimulator } from '@/components/QuestionsSimulator';
+import { ResultV11 } from '@/components/ResultV11';
 import { LoadingState } from '@/components/LoadingState';
 import { LungSimulationView } from '@/components/LungSimulationView';
 import { ResultCardGenerator } from '@/components/ResultCardGenerator';
@@ -35,13 +37,28 @@ export function LungSimulatorApp() {
         {hasHydrated ? (
           <ExploreExperience
             onContinue={() => {
-              setFormStepIndex(0);
-              setFlowStep('form');
+              setFlowStep('questions');
+              window.scrollTo(0, 0);
             }}
           />
         ) : (
           <div className="mx-auto max-w-[430px]"><LandingPage /></div>
         )}
+      </main>
+    );
+  }
+
+  if (flowStep === 'questions') {
+    return (
+      <main className="min-h-dvh bg-[#F8FAFC]">
+        <QuestionsSimulator onBack={() => setFlowStep('landing')} />
+      </main>
+    );
+  }
+  if (flowStep === 'result_v11') {
+    return (
+      <main className="min-h-dvh bg-[#F8FAFC]">
+        <ResultV11 onEdit={() => setFlowStep('questions')} />
       </main>
     );
   }

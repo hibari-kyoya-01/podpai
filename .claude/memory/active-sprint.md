@@ -24,8 +24,10 @@
 
 ## Phase 3 — UI flow ใหม่
 - [x] S2 Landing + Scrollytelling 3 บท (`ExploreExperience.tsx`, `Pm25CalendarHeatmap.tsx`, `CumulativeBurdenChart.tsx`) — ทดสอบ desktop/mobile กับข้อมูลจริงแล้ว
-- [ ] S3 คำถาม 18 ข้อ + Simulator (split view, Toggle overlay curve, feedbackCopy ข้อ 7) — ตอนนี้ปุ่ม "ตอบคำถาม" ยังพาไปฟอร์ม v1.0 เดิม
-- [ ] S4 บันทึกผล + Result Card v1.1 + LINE box
+- [x] S3 คำถาม 18 ข้อ + Live Simulator (`QuestionsSimulator.tsx`, `data/questionnaire-v1.1.ts`): split view desktop / แถบ RR ลอยบนมือถือ, Toggle → เส้นจำลองทับ, feedbackCopy ข้อ 7, auto-save localStorage
+- [x] บันทึกผล + Result Card v1.1 + LINE box (`ResultV11.tsx`) — ทดสอบ end-to-end กับ production ได้รหัส LINK แล้ว
+- [ ] ข้อจำกัด: server `calculate-risk` ยังคำนวณ v0.1.0 (risk_level ใช้ตั้ง threshold LINE); RR v1.1 คำนวณฝั่ง client; คำตอบ 18 ข้อยังไม่ถูกเก็บลง DB (ต้อง migration additive)
+- [ ] ค้นหา "เชียงใหม่" ผลแรกเป็นตำบลเชียงใหม่ จ.ร้อยเอ็ด — ควรจัดอันดับจังหวัดก่อน
 - [ ] S5 ทดสอบ LINE in-app browser / เน็ตช้า + deploy Vercel
 
 ## Notes / Blockers

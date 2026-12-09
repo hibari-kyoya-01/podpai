@@ -25,7 +25,7 @@ export type ProtectionMethod =
   | 'air_purifier_home'
   | 'air_purifier_work';
 
-export type FlowStep = 'landing' | 'form' | 'loading' | 'simulation' | 'share';
+export type FlowStep = 'landing' | 'form' | 'loading' | 'simulation' | 'share' | 'questions' | 'result_v11';
 
 export type ForecastTrend = 'rising' | 'stable' | 'improving' | 'unknown';
 

@@ -8,6 +8,17 @@ import type {
   RiskResultData,
 } from '../types/lung-simulator.ts';
 
+/** v1.1: Live Simulator ฝั่ง client ใช้ engine เดียวกับ exposure-model (re-export) */
+export {
+  curveTo78,
+  effMultiplier,
+  relativeRisk,
+  vulnerabilityMultiplier,
+} from './exposure-model.ts';
+
+export const MEDICAL_DISCLAIMER_V11_TH =
+  'ผลลัพธ์นี้เป็นการเปรียบเทียบเชิงประมาณเพื่อให้ความรู้ ไม่ใช่การวินิจฉัยหรือคำทำนายสุขภาพรายบุคคล ตัวเลขอิงงานวิจัยระดับประชากร (เพิ่มประมาณ 8% ต่อทุก 10 µg/m³ ของฝุ่นเฉลี่ยระยะยาว) และสมมติฐานเรื่องพฤติกรรมที่คุณตอบ ซึ่งมีความไม่แน่นอน ความเสี่ยงจริงขึ้นกับพันธุกรรม โรคประจำตัว และปัจจัยอื่น หากมีโรคหัวใจ ปอด หรืออาการผิดปกติ โปรดปรึกษาแพทย์';
+
 export const MEDICAL_DISCLAIMER_SHORT_TH =
   'ค่าประมาณเชิงเปรียบเทียบเพื่อสร้างความตระหนักรู้ ไม่ใช่การวินิจฉัยทางการแพทย์';
 

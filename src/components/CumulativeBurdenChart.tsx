@@ -73,7 +73,7 @@ export function CumulativeBurdenChart({
         <span><span className="mr-1 inline-block h-0.5 w-4 bg-[#DD6B20] align-middle" />{baseLabel}</span>
         {overlay && <span><span className="mr-1 inline-block h-0.5 w-4 bg-[#0F766E] align-middle" />{overlayLabel}</span>}
         <span><span className="mr-1 inline-block h-0.5 w-4 border-t-2 border-dashed border-[#2B6CB0] align-middle" />อากาศตามเกณฑ์ WHO (5 µg/m³)</span>
-        {band && <span><span className="mr-1 inline-block h-2 w-4 bg-orange-200 align-middle" />ช่วงความแปรปรวนระหว่างปี</span>}
+        {band && <span><span className="mr-1 inline-block h-2 w-4 bg-orange-200 align-middle" />ช่วงความแปรปรวนระหว่างปี (ต่ำสุด–สูงสุดของค่าเฉลี่ยรายปีในพื้นที่ จากข้อมูลย้อนหลัง 3 ปี)</span>}
       </figcaption>
     </figure>
   );

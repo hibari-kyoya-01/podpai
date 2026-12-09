@@ -153,6 +153,9 @@ interface LungSimulatorStore {
   answers: QuestionnaireAnswers;
   setExploreAir: (air: AirQualityResult | null) => void;
   updateAnswers: (partial: Partial<QuestionnaireAnswers>) => void;
+  /** v1.1: สถานะปุ่ม [Toggle] จำลองการปรับพฤติกรรม */
+  simToggles: Record<string, boolean>;
+  setSimToggle: (key: string, on: boolean) => void;
 
   hydrateSessionId: () => string | null;
   setSessionId: (sessionId: string | null) => void;
@@ -185,6 +188,7 @@ type PersistedAssessmentState = Pick<
   | 'lineLink'
   | 'exploreAir'
   | 'answers'
+  | 'simToggles'
 >;
 
 const INITIAL_STATE = {
@@ -203,6 +207,7 @@ const INITIAL_STATE = {
   lineLink: null,
   exploreAir: null,
   answers: EMPTY_ANSWERS,
+  simToggles: {} as Record<string, boolean>,
 } satisfies Partial<LungSimulatorStore>;
 
 /**
@@ -220,6 +225,8 @@ export function normalizeRestoredFlow(
     return location && !skipHealthData ? 'form' : 'landing';
   }
   if (flowStep === 'form' && !location) return 'landing';
+  if (flowStep === 'questions' && !location) return 'landing';
+  if (flowStep === 'result_v11' && !simulationResult) return location ? 'questions' : 'landing';
   return flowStep;
 }
 
@@ -456,6 +463,9 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
 
   setExploreAir: (exploreAir) => set({ exploreAir }),
 
+  setSimToggle: (key, on) =>
+    set((state) => ({ simToggles: { ...state.simToggles, [key]: on } })),
+
   updateAnswers: (partial) =>
     set((state) => ({ answers: { ...state.answers, ...partial } })),
 
@@ -485,6 +495,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>()(
         lineLink: state.lineLink,
         exploreAir: state.exploreAir,
         answers: state.answers,
+        simToggles: state.simToggles,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<PersistedAssessmentState>;
