@@ -1,0 +1,247 @@
+'use client';
+
+import { Loader2, Wind } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CumulativeBurdenChart, type BurdenBand } from '@/components/CumulativeBurdenChart';
+import { LineAddFriendButton } from '@/components/LineAddFriend';
+import { LocationCombobox } from '@/components/LocationCombobox';
+import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
+import { Pm25CalendarHeatmap } from '@/components/Pm25CalendarHeatmap';
+import { THAI_DAILY_STANDARD, WHO_DAILY_GUIDELINE } from '@/config/risk-model-v1.1.config';
+import { findNearestThaiLocation } from '@/data/thailand-locations';
+import { getAirQualityApi, isBackendConfigured, toFriendlyThaiError, ApiClientError } from '@/lib/api-client';
+import { clampAge, curveTo78, lastNDays, type DailyPm25 } from '@/lib/exposure-model';
+import {
+  findNearestDistrict,
+  formatEntryDisplayName,
+  loadThaiLocationIndex,
+  type ThaiLocationEntry,
+} from '@/lib/thai-location-search';
+import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
+import type { AirQualityResult } from '@/types/lung-simulator';
+
+/** ข้อมูลจำลองสำหรับโหมด Preview (ไม่มี backend) — ไม่ใช่ค่าจริง */
+function previewAir(lat: number, lng: number): AirQualityResult {
+  const base = findNearestThaiLocation(lat, lng).baselinePm25Preview;
+  const today = new Date();
+  const series = Array.from({ length: 1095 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (1094 - i));
+    const season = Math.cos(((d.getMonth() + 0.5 - 1.5) / 12) * 2 * Math.PI); // พีค ก.พ.
+    const noise = Math.sin(i * 12.9898) * 6;
+    return { date: d.toISOString().slice(0, 10), pm25_avg: Math.max(3, Math.round((base + season * base * 0.7 + noise) * 10) / 10) };
+  });
+  const latest = series.at(-1)!.pm25_avg;
+  return {
+    lat_rounded: lat, lng_rounded: lng, avg_pm25_lookback: base, latest_pm25: latest,
+    actual_data_days: 1095, requested_days: 1095, is_partial_history: false, is_realtime_fallback: false,
+    data_source: 'open_meteo', cache_hit: false, forecast_3d: [],
+    forecast_summary: { days: [], peak_pm25_avg: null, peak_pm25_max: null, peak_date: null, trend: 'unknown', advance_alert_recommended: false, alert_threshold_ugm3: 37.5, cache_hit: false },
+    daily_series: series,
+  };
+}
+
+function severityTone(v: number) {
+  if (v <= WHO_DAILY_GUIDELINE) return { bg: 'from-sky-100 to-sky-50', text: 'text-sky-800', label: 'ดีตามเกณฑ์ WHO' };
+  if (v <= 25) return { bg: 'from-slate-100 to-orange-50', text: 'text-slate-800', label: 'พอใช้' };
+  if (v <= THAI_DAILY_STANDARD) return { bg: 'from-orange-200 to-orange-50', text: 'text-orange-900', label: 'ปานกลาง' };
+  return { bg: 'from-red-300 to-red-100', text: 'text-red-950', label: 'สูงเกินมาตรฐานไทย' };
+}
+
+function useCountUp(target: number, run: boolean) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { setV(target); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1200);
+      setV(target * (1 - (1 - k) ** 3));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, run]);
+  return v;
+}
+
+/** บทของ scrollytelling: ใช้ IntersectionObserver บอกว่าบทไหนอยู่กลางจอ */
+function Chapter({ id, onActive, children }: { id: number; onActive: (id: number) => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && onActive(id), { rootMargin: '-45% 0px -45% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [id, onActive]);
+  return (
+    <section ref={ref} className="relative min-h-[140vh]">
+      <div className="sticky top-0 flex min-h-dvh items-center justify-center px-4 py-10">{children}</div>
+    </section>
+  );
+}
+
+export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
+  const { location, setLocation, exploreAir, setExploreAir, answers, updateAnswers } = useLungSimulatorStore();
+  const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const storyRef = useRef<HTMLDivElement>(null);
+
+  const series: DailyPm25[] = useMemo(
+    () => (exploreAir?.daily_series ?? []).map((d) => ({ date: d.date, pm25: d.pm25_avg })),
+    [exploreAir],
+  );
+  const today = exploreAir?.latest_pm25 ?? 0;
+  const count = useCountUp(today, active >= 1);
+  const tone = severityTone(today);
+
+  const age = clampAge(answers.age);
+  const cAmb = exploreAir?.avg_pm25_lookback ?? 0;
+  const points = useMemo(() => curveTo78(age, cAmb, 1, 1), [age, cAmb]);
+  const band: BurdenBand | undefined = useMemo(() => {
+    const yearly: number[] = [];
+    const s = lastNDays(series, 1095).filter((d) => d.pm25 !== null);
+    for (let end = s.length; end >= 300; end -= 365) {
+      const chunk = s.slice(Math.max(0, end - 365), end);
+      yearly.push(chunk.reduce((a, d) => a + (d.pm25 ?? 0), 0) / chunk.length);
+    }
+    if (yearly.length < 2) return undefined;
+    const lo = Math.min(...yearly);
+    const hi = Math.max(...yearly);
+    return { low: points.map((_, i) => lo * (i + 1)), high: points.map((_, i) => hi * (i + 1)) };
+  }, [series, points]);
+
+  const pickEntry = (entry: ThaiLocationEntry, source: 'manual' | 'geolocation' = 'manual', lat?: number, lng?: number) => {
+    setError(null);
+    setLocation({
+      lat: lat ?? entry.lat, lng: lng ?? entry.lng,
+      district_name: entry.districtLabel, province_name: entry.province,
+      display_name: formatEntryDisplayName(entry), source,
+    });
+  };
+
+  const useGps = () => {
+    if (!navigator.geolocation) { setError('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง กรุณาพิมพ์ค้นหาพื้นที่'); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const idx = await loadThaiLocationIndex();
+          const near = findNearestDistrict(idx, coords.latitude, coords.longitude);
+          if (near) pickEntry(near, 'geolocation', coords.latitude, coords.longitude);
+        } catch { setError('ระบุชื่อพื้นที่จากตำแหน่งไม่ได้ กรุณาพิมพ์ค้นหา'); }
+        setLocating(false);
+      },
+      () => { setLocating(false); setError('เข้าถึงตำแหน่งไม่ได้ กรุณาพิมพ์ค้นหาพื้นที่'); },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+    );
+  };
+
+  const explore = async () => {
+    if (!location) { setError('กรุณาเลือกพื้นที่ก่อน'); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const air = isBackendConfigured()
+        ? (await getAirQualityApi(location.lat, location.lng)).air_quality
+        : previewAir(location.lat, location.lng);
+      setExploreAir(air);
+      requestAnimationFrame(() => storyRef.current?.scrollIntoView({ behavior: 'smooth' }));
+    } catch (err) {
+      setError(err instanceof ApiClientError ? toFriendlyThaiError(err.code, err.message) : 'ดึงข้อมูลฝุ่นไม่สำเร็จ กรุณาลองใหม่');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const counts = useMemo(() => {
+    const last = lastNDays(series, 365);
+    return {
+      high: last.filter((d) => (d.pm25 ?? 0) > 37.5).length,
+      medium: last.filter((d) => (d.pm25 ?? 0) > 25 && (d.pm25 ?? 0) <= 37.5).length,
+      low: last.filter((d) => d.pm25 !== null && d.pm25 <= 25).length,
+    };
+  }, [series]);
+
+  return (
+    <div className="w-full">
+      {/* Step 1: Landing */}
+      <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gradient-to-b from-teal-50 to-white px-5 py-10 text-center">
+        <div className="flex items-center gap-2 text-teal-700"><Wind className="h-6 w-6" /><span className="text-lg font-bold">ปอดภัย</span></div>
+        <h1 className="max-w-xl text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">อากาศที่คุณหายใจทุกวัน สะสมเป็นภาระของปอดแค่ไหน</h1>
+        <p className="max-w-md text-slate-600">ดูค่าฝุ่น PM2.5 ย้อนหลัง 1 ปีของพื้นที่คุณ แล้วลองปรับไลฟ์สไตล์เพื่อดูแนวโน้มความเสี่ยงที่เปลี่ยนไป</p>
+        <LineAddFriendButton />
+        <div className="w-full max-w-md text-left">
+          <LocationCombobox onSelect={(e) => pickEntry(e)} onUseCurrentLocation={useGps} isLocating={locating} />
+          {location && <p className="mt-2 text-sm text-slate-600">พื้นที่ที่เลือก: <b>{location.display_name}</b></p>}
+          {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+          <button
+            type="button"
+            onClick={explore}
+            disabled={loading || !location}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-4 text-base font-semibold text-white shadow disabled:opacity-50"
+          >
+            {loading && <Loader2 className="h-5 w-5 animate-spin" />}
+            สำรวจอากาศในพื้นที่ของคุณ
+          </button>
+        </div>
+      </section>
+
+      {/* Step 2: Scrollytelling */}
+      {exploreAir && (
+        <div ref={storyRef}>
+          <Chapter id={1} onActive={setActive}>
+            <div className={`w-full max-w-2xl rounded-3xl bg-gradient-to-b ${tone.bg} p-8 text-center transition-colors duration-700`}>
+              <p className="text-sm text-slate-600">PM2.5 วันนี้ที่ {location?.display_name}</p>
+              <p className={`my-3 text-7xl font-bold tabular-nums ${tone.text}`}>{count.toFixed(1)}</p>
+              <p className="text-sm text-slate-700">µg/m³ · {tone.label}</p>
+              <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-xl bg-white/70 p-3">เกณฑ์ WHO รายวัน<br /><b>{WHO_DAILY_GUIDELINE}</b> µg/m³ · {today > 0 ? `${(today / WHO_DAILY_GUIDELINE).toFixed(1)} เท่า` : '—'}</div>
+                <div className="rounded-xl bg-white/70 p-3">มาตรฐานไทยรายวัน<br /><b>{THAI_DAILY_STANDARD}</b> µg/m³ · {today > 0 ? `${(today / THAI_DAILY_STANDARD).toFixed(1)} เท่า` : '—'}</div>
+              </div>
+              <div className="mt-4"><MedicalDisclaimer variant="compact" /></div>
+            </div>
+          </Chapter>
+
+          <Chapter id={2} onActive={setActive}>
+            <div className="w-full max-w-4xl">
+              <h2 className="mb-1 text-2xl font-bold text-slate-900">365 วันที่ผ่านมา</h2>
+              <p className="mb-4 text-slate-600">ฝุ่นสูง {counts.high} วัน | ปานกลาง {counts.medium} วัน | ฝุ่นน้อย {counts.low} วัน</p>
+              <Pm25CalendarHeatmap series={series} />
+            </div>
+          </Chapter>
+
+          <Chapter id={3} onActive={setActive}>
+            <div className="w-full max-w-3xl rounded-3xl bg-white p-5 shadow-sm sm:p-8">
+              <h2 className="text-2xl font-bold text-slate-900">ภาระฝุ่นสะสมจนถึงอายุ 78 ปี</h2>
+              <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
+                อายุของคุณตอนนี้
+                <input
+                  type="number" inputMode="numeric" min={5} max={77}
+                  value={answers.age ?? ''}
+                  placeholder="30"
+                  onChange={(e) => updateAnswers({ age: e.target.value === '' ? null : Number(e.target.value) })}
+                  className="w-20 rounded-lg border border-slate-300 px-2 py-1"
+                />
+                ปี
+              </label>
+              <div className="mt-4"><CumulativeBurdenChart points={points} band={band} /></div>
+              <p className="mt-4 text-slate-700">
+                ตัวเลขนี้คือค่าเฉลี่ยของพื้นที่ (ประมาณ {cAmb.toFixed(1)} µg/m³) โดยยังไม่รวมพฤติกรรมของคุณ มาดูกันว่าไลฟ์สไตล์ของคุณทำให้ปอดเสี่ยงมากหรือน้อยกว่านี้แค่ไหน
+              </p>
+              <button type="button" onClick={onContinue} className="mt-5 w-full rounded-2xl bg-teal-700 px-5 py-4 font-semibold text-white">
+                ตอบคำถามไลฟ์สไตล์ของคุณ
+              </button>
+              <div className="mt-4"><MedicalDisclaimer /></div>
+            </div>
+          </Chapter>
+        </div>
+      )}
+    </div>
+  );
+}

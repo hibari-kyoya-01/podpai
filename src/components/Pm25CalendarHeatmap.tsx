@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { countDailyBands, type DailyPm25 } from '@/lib/exposure-model';
 
 /**
@@ -136,6 +136,12 @@ function YearGrid({ series, animate }: { series: DailyPm25[]; animate: boolean }
 
 export function Pm25CalendarHeatmap({ series }: { series: DailyPm25[] }) {
   const [multiYear, setMultiYear] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // มือถือ: เลื่อนไปวันล่าสุด (ขวาสุด) ก่อน
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [multiYear, series]);
   const sorted = useMemo(() => [...series].sort((a, b) => a.date.localeCompare(b.date)), [series]);
   const latest = useMemo(() => sorted.slice(-365), [sorted]);
   const counts = useMemo(() => countDailyBands(latest), [latest]);
@@ -158,7 +164,7 @@ export function Pm25CalendarHeatmap({ series }: { series: DailyPm25[] }) {
         <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-800">ปานกลาง {counts.medium} วัน</span>
         <span className="rounded-full bg-sky-100 px-3 py-1 text-sky-800">ฝุ่นน้อย {counts.low} วัน</span>
       </div>
-      <div className="space-y-4 overflow-x-auto pb-2">
+      <div ref={scrollRef} className="space-y-4 overflow-x-auto pb-2">
         {(multiYear ? years : [latest]).map((y, i) => (
           <YearGrid key={`${multiYear}-${i}`} series={y} animate={i === 0} />
         ))}

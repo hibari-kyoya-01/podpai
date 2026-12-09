@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { HealthProfileForm } from '@/components/HealthProfileForm';
+import { ExploreExperience } from '@/components/ExploreExperience';
 import { LandingPage } from '@/components/LandingPage';
 import { LoadingState } from '@/components/LoadingState';
 import { LungSimulationView } from '@/components/LungSimulationView';
@@ -9,7 +10,7 @@ import { ResultCardGenerator } from '@/components/ResultCardGenerator';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 
 export function LungSimulatorApp() {
-  const { flowStep, hydrateSessionId, hasHydrated, setHasHydrated } =
+  const { flowStep, hydrateSessionId, hasHydrated, setHasHydrated, setFlowStep, setFormStepIndex } =
     useLungSimulatorStore();
 
   useEffect(() => {
@@ -27,6 +28,24 @@ export function LungSimulatorApp() {
     };
   }, [hydrateSessionId, setHasHydrated]);
 
+  if (!hasHydrated || flowStep === 'landing') {
+    // v1.1: Landing + Scrollytelling ใช้ความกว้างเต็มจอ (desktop/มือถือ)
+    return (
+      <main className="min-h-dvh bg-[#F8FAFC]">
+        {hasHydrated ? (
+          <ExploreExperience
+            onContinue={() => {
+              setFormStepIndex(0);
+              setFlowStep('form');
+            }}
+          />
+        ) : (
+          <div className="mx-auto max-w-[430px]"><LandingPage /></div>
+        )}
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-dvh bg-[#F8FAFC] flex justify-center">
       <div className="w-full max-w-[430px] min-h-dvh bg-[#F8FAFC] sm:border-x sm:border-slate-200/80">
@@ -34,7 +53,7 @@ export function LungSimulatorApp() {
           ก่อนกู้คืนสถานะเสร็จ ให้แสดง LandingPage (SSR) ไปก่อนเพื่อให้เน็ตมือถือช้าเห็นเนื้อหาทันที
           จากนั้นจะสลับไปขั้นตอนเดิมที่บันทึกไว้ใน localStorage อัตโนมัติ
         */}
-        {(!hasHydrated || flowStep === 'landing') && <LandingPage />}
+        
         {hasHydrated && flowStep === 'form' && <HealthProfileForm />}
         {hasHydrated && flowStep === 'loading' && <LoadingState />}
         {hasHydrated && flowStep === 'simulation' && <LungSimulationView />}

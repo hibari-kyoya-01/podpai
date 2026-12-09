@@ -144,7 +144,9 @@ Engine: `supabase/functions/_shared/risk-engine.ts` (server) ≡ `src/lib/local-
    - ความเข้มข้นรับสัมผัสประสิทธิผล: $C_{eff} = C_{amb} \times M$
 
 2. **ความเสี่ยงสัมพัทธ์ (`relativeRisk(Camb, M, kVuln) -> { mean, lower, upper }`):**
-   $$RR = \min\!\left(3.5,\; \exp\!\left(\beta \cdot k_{vuln} \cdot \frac{\max(0, C_{eff} - 5)}{10}\right)\right)$$
+   > ยืนยันโดยผู้ใช้ 2026-12-09: β เป็นหน่วยต่อ 1 µg/m³ แล้ว (ln(1.08)/10) จึงหาร 10 ครั้งเดียว → RR = 1.08 ต่อทุก 10 µg/m³
+
+   $$RR = \min\!\left(3.5,\; \exp\!\left(\beta \cdot k_{vuln} \cdot \max(0, C_{eff} - 5)\right)\right)$$
    - คำนวณทั้ง 3 เส้น (`BETA_MEAN`, `BETA_LOWER`, `BETA_UPPER`) เพื่อให้ UI วาดแถบความไม่แน่นอนรอบเส้นกราฟเสมอ
 
 3. **กราฟภาระฝุ่นสะสมถึงอายุ 78 ปี (`curveTo78(age0, Camb, M, kVuln, cfg)`):**

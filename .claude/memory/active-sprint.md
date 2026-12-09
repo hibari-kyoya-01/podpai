@@ -13,20 +13,20 @@
 - [x] Deploy Edge Functions แล้ว + smoke test (webhook bad sig → 401, cron ไม่มี auth → 401)
 - [x] git rm `supabase/.temp`, README อัปเดต
 
-## Phase 2 — แบบสอบถาม 18 ข้อ + สูตร v1.1 ⏳ ยังไม่เริ่ม
-- [ ] รับ spec คำถาม 18 ข้อ (2 รอบ) จากผู้ใช้ — **blocked: ยังไม่มีเอกสาร**
-- [ ] รับค่า RR + citation — **blocked: ห้ามเดา**
-- [ ] Migration แบบ additive (field ใหม่ nullable / ตารางใหม่) — ห้ามแตะ schema v1.0
-- [ ] `risk-model-v1.1.config.ts` แยกป้าย WHO vs ENG-EST
-- [ ] Engine v1.1 ทั้ง server + client + contract test ใหม่ (v0.1.0 ต้องยังผ่าน)
-- [ ] `formula_version` = v1.1.x
+## Phase 2 — สูตร v1.1 + คำถาม 18 ข้อ (S1) ✅ DONE (commit `d2db2c2`)
+- [x] spec ครบใน `scientific-model.md` (คำถาม 18 ข้อ, RR 1.08/10 µg/m³ CI 1.06–1.095, feedbackCopy ข้อ 7)
+- [x] `src/config/risk-model-v1.1.config.ts` แยกหมวด A (WHO/วิจัย) / หมวด B (ENG-EST)
+- [x] `src/lib/exposure-model.ts`: effMultiplier, relativeRisk, curveTo78, countDailyBands (+ tests)
+- [x] ผู้ใช้ยืนยัน 2026-12-09: β = ln(1.08)/10 ต่อ µg/m³ หาร 10 ครั้งเดียว
+- [x] `/air-quality` เพิ่ม `air_quality.daily_series` (additive) — deploy production แล้ว 2026-12-09, ทดสอบได้ 1,095 วัน
+- [ ] ยังไม่ได้ใช้ v1.1 ฝั่ง server (`calculate-risk` ยังเป็น v0.1.0) — ต้องทำใน S4 พร้อม bump formula_version + contract test
+- [ ] Migration เก็บคำตอบ 18 ข้อ (additive) — S4
 
-## Phase 3 — Scrollytelling UI ⏳ ยังไม่เริ่ม
-- [ ] โครง scrollytelling (Framer Motion) แทน flow หน้าผลลัพธ์
-- [ ] กราฟสะสมถึงอายุ 78 ปี
-- [ ] Heatmap 365 วัน
-- [ ] Disclaimer ทุก section ที่มีผลลัพธ์
-- [ ] ทดสอบมือถือเน็ตช้า (bundle size, lazy load)
+## Phase 3 — UI flow ใหม่
+- [x] S2 Landing + Scrollytelling 3 บท (`ExploreExperience.tsx`, `Pm25CalendarHeatmap.tsx`, `CumulativeBurdenChart.tsx`) — ทดสอบ desktop/mobile กับข้อมูลจริงแล้ว
+- [ ] S3 คำถาม 18 ข้อ + Simulator (split view, Toggle overlay curve, feedbackCopy ข้อ 7) — ตอนนี้ปุ่ม "ตอบคำถาม" ยังพาไปฟอร์ม v1.0 เดิม
+- [ ] S4 บันทึกผล + Result Card v1.1 + LINE box
+- [ ] S5 ทดสอบ LINE in-app browser / เน็ตช้า + deploy Vercel
 
 ## Notes / Blockers
 - Air4Thai: ยังไม่ตรวจเงื่อนไขเชิงพาณิชย์

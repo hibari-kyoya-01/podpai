@@ -276,3 +276,12 @@ export async function uploadResultCardApi(
     timeoutMs: 20000,
   });
 }
+
+/** v1.1: ดึงค่าฝุ่นของพื้นที่ (ค่าเฉลี่ยย้อนหลัง + daily_series สำหรับ Heatmap) โดยไม่ต้องมี session */
+export async function getAirQualityApi(
+  lat: number,
+  lng: number,
+): Promise<{ air_quality: AirQualityResult }> {
+  const qs = `lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`;
+  return requestEdgeFunction(`air-quality?${qs}`, { method: 'GET', timeoutMs: 30000 });
+}
