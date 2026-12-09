@@ -13,7 +13,8 @@
 | `NEXT_PUBLIC_APP_ENV` | Client/Server | แนะนำ | ระบุสภาพแวดล้อม (`development` / `staging` / `production`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Client/Server | ใช่ | URL ของโปรเจกต์ Supabase (ถ้าไม่ตั้งค่า Frontend จะทำงานในโหมด Preview บนอุปกรณ์) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client/Server | ใช่ | Anon key สำหรับเรียก Supabase Edge Functions ผ่าน API gateway |
-| `NEXT_PUBLIC_LINE_OA_BASIC_ID` | Client | แนะนำ | Basic ID ของ LINE OA (เช่น `@podpai`) สำหรับสร้าง deep link ฝั่ง preview |
+| `NEXT_PUBLIC_LINE_BOT_ID` | Client | **จำเป็น** สำหรับปุ่ม/QR แอดไลน์ | Basic ID ของ LINE OA รูปแบบ `@xxxxxxx` ใช้สร้างลิงก์ `https://line.me/R/ti/p/@xxxxxxx` และ QR Code บนหน้าแรก/หน้าผลลัพธ์ |
+| `NEXT_PUBLIC_LINE_OA_BASIC_ID` | Client | ทางเลือก (ชื่อเดิม) | Basic ID ของ LINE OA (เช่น `@podpai`) ใช้แทนเมื่อไม่ได้ตั้ง `NEXT_PUBLIC_LINE_BOT_ID` |
 
 ### 1.2 Backend (Supabase Edge Functions Secrets)
 ตั้งค่าผ่าน `supabase secrets set ...` (ห้ามตั้งชื่อขึ้นต้นด้วย `NEXT_PUBLIC_`)

@@ -1,3 +1,7 @@
+/**
+ * จุดอ้างอิงพื้นที่หลัก + ค่าฝุ่นตัวอย่าง (baselinePm25Preview) สำหรับโหมด Preview/ออฟไลน์เท่านั้น
+ * รายชื่อพื้นที่ครบ 77 จังหวัดสำหรับค้นหาอยู่ที่ public/data/thai-locations.json (src/lib/thai-location-search.ts)
+ */
 export interface ThaiLocationOption {
   id: string;
   province: string;

@@ -30,6 +30,7 @@ import {
   Wind,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { ResetAssessmentButton } from '@/components/ResetAssessmentButton';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 import type {
   ChronicCondition,
@@ -505,7 +506,11 @@ export function HealthProfileForm() {
 
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-          <span>คำตอบเป็นทางเลือกและไม่ระบุตัวตน</span>
+          <span>คำตอบเป็นทางเลือกและไม่ระบุตัวตน · บันทึกอัตโนมัติในเครื่องนี้</span>
+        </div>
+
+        <div className="flex justify-center">
+          <ResetAssessmentButton />
         </div>
       </div>
     </div>

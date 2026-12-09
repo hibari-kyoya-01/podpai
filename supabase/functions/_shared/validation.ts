@@ -69,23 +69,11 @@ export const RISK_LEVEL_VALUES = [
   'critical',
 ] as const;
 
-export const ALLOWED_ALERT_THRESHOLDS = [25, 37.5, 50] as const;
-
-export type AllowedAlertThreshold = (typeof ALLOWED_ALERT_THRESHOLDS)[number];
-
-/**
- * จับคู่เกณฑ์แจ้งเตือน PM2.5 เริ่มต้นตามระดับความเสี่ยงของผู้ใช้
- * - กลุ่มเสี่ยงสูง / วิกฤต -> 25 µg/m³ (เตือนเร็วขึ้น)
- * - กลุ่มทั่วไป (low / moderate) -> 37.5 µg/m³ (เกณฑ์มาตรฐานไทย)
- */
-export function resolveDefaultAlertThreshold(
-  riskLevel?: (typeof RISK_LEVEL_VALUES)[number] | null,
-): AllowedAlertThreshold {
-  if (riskLevel === 'high' || riskLevel === 'critical') {
-    return 25;
-  }
-  return 37.5;
-}
+export {
+  ALLOWED_ALERT_THRESHOLDS,
+  resolveDefaultAlertThreshold,
+  type AllowedAlertThreshold,
+} from '../../../src/config/alert-thresholds.config.ts';
 
 const sanitizedOptionalPlaceName = z
   .string()

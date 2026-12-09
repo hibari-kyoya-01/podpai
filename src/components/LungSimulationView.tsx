@@ -19,6 +19,7 @@ import {
   LineConnectCTA,
   LineConnectModal,
 } from '@/components/LineConnectCTA';
+import { ResetAssessmentButton } from '@/components/ResetAssessmentButton';
 import { LungVisual } from '@/components/LungVisual';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
 import { RISK_LEVEL_THEMES } from '@/config/risk-levels.config';
@@ -346,6 +347,10 @@ export function LungSimulationView() {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>ปรับข้อมูลของฉัน</span>
         </button>
+
+        <div className="flex justify-center">
+          <ResetAssessmentButton />
+        </div>
       </div>
 
       <LineConnectModal

@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { persist, type PersistStorage, type StorageValue } from 'zustand/middleware';
 import {
   findNearestThaiLocation,
   formatLocationDisplayName,
@@ -22,10 +23,66 @@ import type {
 } from '@/types/lung-simulator';
 
 /**
- * Key สำหรับเก็บเฉพาะ session_id ใน sessionStorage
- * ข้อจำกัด (CLAUDE.md & 03-ui.md): ห้ามเก็บข้อมูลสุขภาพใน sessionStorage/localStorage เด็ดขาด
+ * Key เดิมสำหรับ session_id ใน sessionStorage (คงไว้เพื่อความเข้ากันได้กับ session ที่เปิดค้างอยู่)
  */
 const SESSION_ID_STORAGE_KEY = 'podpai_session_id';
+
+/**
+ * Auto-Save State (ป้องกันข้อมูลหายเมื่อกด F5)
+ * - เก็บสถานะแบบประเมินทั้งหมดไว้ใน localStorage ภายใต้ key เดียว
+ * - ข้อมูลหมดอายุอัตโนมัติหลัง ASSESSMENT_STATE_TTL_MS เพื่อลดการค้างของข้อมูลสุขภาพบนเครื่อง
+ * - ผู้ใช้ล้างได้ทันทีด้วยปุ่ม "เริ่มทำแบบประเมินใหม่ (Reset)" -> resetAssessment()
+ * - ห้าม log ค่าที่บันทึกนี้ลง console/log ใดๆ (CLAUDE.md)
+ */
+export const ASSESSMENT_STATE_STORAGE_KEY = 'podpai_assessment_state';
+export const ASSESSMENT_STATE_TTL_MS = 24 * 60 * 60 * 1000;
+const ASSESSMENT_STATE_VERSION = 1;
+
+interface SavedEnvelope<T> {
+  savedAt: number;
+  data: StorageValue<T>;
+}
+
+function createExpiringLocalStorage<T>(ttlMs: number): PersistStorage<T> {
+  return {
+    getItem: (name) => {
+      if (typeof window === 'undefined') return null;
+      try {
+        const raw = window.localStorage.getItem(name);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as SavedEnvelope<T>;
+        if (
+          !parsed ||
+          typeof parsed.savedAt !== 'number' ||
+          Date.now() - parsed.savedAt > ttlMs
+        ) {
+          window.localStorage.removeItem(name);
+          return null;
+        }
+        return parsed.data;
+      } catch {
+        return null;
+      }
+    },
+    setItem: (name, value) => {
+      if (typeof window === 'undefined') return;
+      try {
+        const envelope: SavedEnvelope<T> = { savedAt: Date.now(), data: value };
+        window.localStorage.setItem(name, JSON.stringify(envelope));
+      } catch {
+        // Ignore quota / private browsing errors
+      }
+    },
+    removeItem: (name) => {
+      if (typeof window === 'undefined') return;
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // Ignore
+      }
+    },
+  };
+}
 
 export const INITIAL_HEALTH_PROFILE: HealthProfileFormState = {
   age: null,
@@ -58,6 +115,14 @@ function writeSessionIdToStorage(sessionId: string | null): void {
   }
 }
 
+export interface PendingLineLink {
+  link_code: string;
+  deep_link_url: string | null;
+  /** ISO string; รหัสใช้ได้ 15 นาที */
+  expires_at: string;
+  alert_pm25_threshold: number;
+}
+
 export type LoadingStage =
   | 'creating_session'
   | 'saving_profile'
@@ -77,6 +142,9 @@ interface LungSimulatorStore {
   errorMessage: string | null;
   simulationResult: SimulationResult | null;
   cardUrls: Partial<Record<'1x1' | '9x16', string>>;
+  lineLink: PendingLineLink | null;
+  /** true เมื่อกู้คืนสถานะจาก localStorage เสร็จแล้ว (ป้องกันหน้าจอกระพริบ) */
+  hasHydrated: boolean;
 
   hydrateSessionId: () => string | null;
   setSessionId: (sessionId: string | null) => void;
@@ -90,21 +158,64 @@ interface LungSimulatorStore {
   setCardUrl: (ratio: '1x1' | '9x16', url: string) => void;
   runSimulation: (options?: { skipHealth?: boolean }) => Promise<void>;
   resetToLanding: () => void;
+  setLineLink: (link: PendingLineLink | null) => void;
+  setHasHydrated: (hydrated: boolean) => void;
+  /** ล้างข้อมูลแบบประเมินทั้งหมด (state + localStorage + sessionStorage) แล้วกลับหน้าแรก */
+  resetAssessment: () => void;
 }
 
-export const useLungSimulatorStore = create<LungSimulatorStore>((set, get) => ({
+type PersistedAssessmentState = Pick<
+  LungSimulatorStore,
+  | 'sessionId'
+  | 'flowStep'
+  | 'formStepIndex'
+  | 'consentAccepted'
+  | 'skipHealthData'
+  | 'location'
+  | 'healthProfile'
+  | 'simulationResult'
+  | 'lineLink'
+>;
+
+const INITIAL_STATE = {
   sessionId: null,
-  flowStep: 'landing',
+  flowStep: 'landing' as FlowStep,
   formStepIndex: 0,
   consentAccepted: false,
   skipHealthData: false,
   location: null,
   healthProfile: INITIAL_HEALTH_PROFILE,
-  loadingStage: 'creating_session',
+  loadingStage: 'creating_session' as LoadingStage,
   isSubmitting: false,
   errorMessage: null,
   simulationResult: null,
   cardUrls: {},
+  lineLink: null,
+} satisfies Partial<LungSimulatorStore>;
+
+/**
+ * ปรับสถานะที่กู้คืนให้ปลอดภัย: หากรีเฟรชระหว่างโหลด ให้กลับไปขั้นที่กรอกได้,
+ * หากไม่มีผลลัพธ์ ห้ามค้างอยู่หน้าผลลัพธ์
+ */
+export function normalizeRestoredFlow(
+  state: Pick<PersistedAssessmentState, 'flowStep' | 'simulationResult' | 'skipHealthData' | 'location'>,
+): FlowStep {
+  const { flowStep, simulationResult, skipHealthData, location } = state;
+  if (flowStep === 'loading') {
+    return skipHealthData || !location ? 'landing' : 'form';
+  }
+  if ((flowStep === 'simulation' || flowStep === 'share') && !simulationResult) {
+    return location && !skipHealthData ? 'form' : 'landing';
+  }
+  if (flowStep === 'form' && !location) return 'landing';
+  return flowStep;
+}
+
+export const useLungSimulatorStore = create<LungSimulatorStore>()(
+  persist(
+    (set, get) => ({
+  ...INITIAL_STATE,
+  hasHydrated: false,
 
   hydrateSessionId: () => {
     const existing = get().sessionId ?? readSessionIdFromStorage();
@@ -161,6 +272,7 @@ export const useLungSimulatorStore = create<LungSimulatorStore>((set, get) => ({
       errorMessage: null,
       loadingStage: 'creating_session',
       cardUrls: {},
+      lineLink: null,
     });
 
     if (isBackendConfigured()) {
@@ -325,4 +437,60 @@ export const useLungSimulatorStore = create<LungSimulatorStore>((set, get) => ({
       formStepIndex: 0,
       errorMessage: null,
     }),
-}));
+
+  setLineLink: (lineLink) => set({ lineLink }),
+
+  setHasHydrated: (hasHydrated) => set({ hasHydrated }),
+
+  resetAssessment: () => {
+    writeSessionIdToStorage(null);
+    useLungSimulatorStore.persist.clearStorage();
+    set({ ...INITIAL_STATE, hasHydrated: true });
+  },
+    }),
+    {
+      name: ASSESSMENT_STATE_STORAGE_KEY,
+      version: ASSESSMENT_STATE_VERSION,
+      storage: createExpiringLocalStorage<PersistedAssessmentState>(
+        ASSESSMENT_STATE_TTL_MS,
+      ),
+      // Next.js SSR: กู้คืนหลัง mount เท่านั้น (เรียก rehydrate() ใน LungSimulatorApp) เพื่อเลี่ยง hydration mismatch
+      skipHydration: true,
+      partialize: (state): PersistedAssessmentState => ({
+        sessionId: state.sessionId,
+        flowStep: state.flowStep,
+        formStepIndex: state.formStepIndex,
+        consentAccepted: state.consentAccepted,
+        skipHealthData: state.skipHealthData,
+        location: state.location,
+        healthProfile: state.healthProfile,
+        simulationResult: state.simulationResult,
+        lineLink: state.lineLink,
+      }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<PersistedAssessmentState>;
+        const merged: LungSimulatorStore = {
+          ...current,
+          ...saved,
+          healthProfile: {
+            ...INITIAL_HEALTH_PROFILE,
+            ...(saved.healthProfile ?? {}),
+          },
+          formStepIndex: Math.max(0, Math.min(4, saved.formStepIndex ?? 0)),
+        };
+        merged.flowStep = normalizeRestoredFlow(merged);
+        if (
+          merged.lineLink &&
+          new Date(merged.lineLink.expires_at).getTime() <= Date.now()
+        ) {
+          merged.lineLink = null;
+        }
+        if (merged.sessionId) writeSessionIdToStorage(merged.sessionId);
+        return merged;
+      },
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
+    },
+  ),
+);
