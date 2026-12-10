@@ -33,7 +33,7 @@ export function LungSimulatorApp() {
   if (!hasHydrated || flowStep === 'landing') {
     // v1.1: Landing + Scrollytelling ใช้ความกว้างเต็มจอ (desktop/มือถือ)
     return (
-      <main className="min-h-dvh bg-[#F8FAFC]">
+      <main className="min-h-dvh bg-[#F7F6FB]">
         {hasHydrated ? (
           <ExploreExperience
             onContinue={() => {
@@ -50,22 +50,22 @@ export function LungSimulatorApp() {
 
   if (flowStep === 'questions') {
     return (
-      <main className="min-h-dvh bg-[#F8FAFC]">
+      <main className="min-h-dvh bg-[#F7F6FB]">
         <QuestionsSimulator onBack={() => setFlowStep('landing')} />
       </main>
     );
   }
   if (flowStep === 'result_v11') {
     return (
-      <main className="min-h-dvh bg-[#F8FAFC]">
+      <main className="min-h-dvh bg-[#F7F6FB]">
         <ResultV11 onEdit={() => setFlowStep('questions')} />
       </main>
     );
   }
 
   return (
-    <main className="min-h-dvh bg-[#F8FAFC] flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#F8FAFC] sm:border-x sm:border-slate-200/80">
+    <main className="min-h-dvh bg-[#F7F6FB] flex justify-center">
+      <div className="w-full max-w-[430px] min-h-dvh bg-[#F7F6FB] sm:border-x sm:border-slate-200/80">
         {/*
           ก่อนกู้คืนสถานะเสร็จ ให้แสดง LandingPage (SSR) ไปก่อนเพื่อให้เน็ตมือถือช้าเห็นเนื้อหาทันที
           จากนั้นจะสลับไปขั้นตอนเดิมที่บันทึกไว้ใน localStorage อัตโนมัติ

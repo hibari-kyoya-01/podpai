@@ -89,7 +89,7 @@ export function LungSimulationView() {
           onClick={resetToLanding}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 truncate max-w-[205px] cursor-pointer"
         >
-          <MapPin className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+          <MapPin className="w-3.5 h-3.5 text-[#4F33D6] shrink-0" />
           <span className="truncate">{location.display_name}</span>
         </button>
 
@@ -165,7 +165,7 @@ export function LungSimulationView() {
       <div className="rounded-[20px] bg-white border border-slate-200/90 p-4 space-y-3">
         <div className="flex items-center justify-between text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-            <Activity className="w-4 h-4 text-[#0F766E]" />
+            <Activity className="w-4 h-4 text-[#4F33D6]" />
             มองไปข้างหน้า (Time-Lapse)
           </span>
           <span
@@ -186,7 +186,7 @@ export function LungSimulationView() {
           value={yearsAhead}
           onChange={(e) => setYearsAhead(Number(e.target.value))}
           aria-label="แถบเลื่อนจำลองสภาพปอดล่วงหน้า 0 ถึง 3 ปี"
-          className="w-full accent-[#0F766E] cursor-pointer"
+          className="w-full accent-[#4F33D6] cursor-pointer"
         />
 
         <div className="flex items-center justify-between text-[11px] text-slate-500">
@@ -330,7 +330,7 @@ export function LungSimulationView() {
           type="button"
           whileTap={{ scale: 0.98 }}
           onClick={() => setFlowStep('share')}
-          className="w-full h-12 rounded-[14px] bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+          className="w-full h-12 rounded-[14px] bg-[#4F33D6] hover:bg-[#3F29AD] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
           <span>แชร์การ์ดผลลัพธ์ลงโซเชียล</span>

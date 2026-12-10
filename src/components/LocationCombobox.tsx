@@ -115,7 +115,7 @@ export function LocationCombobox({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="พิมพ์ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์..."
-            className="w-full h-11 pl-10 pr-10 rounded-[14px] border border-slate-200 bg-slate-50 text-base sm:text-sm text-slate-800 focus:outline-none focus:border-[#0F766E] focus:bg-white [&::-webkit-search-cancel-button]:hidden"
+            className="w-full h-11 pl-10 pr-10 rounded-[14px] border border-slate-200 bg-slate-50 text-base sm:text-sm text-slate-800 focus:outline-none focus:border-[#4F33D6] focus:bg-white [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
@@ -137,7 +137,7 @@ export function LocationCombobox({
             type="button"
             onClick={onUseCurrentLocation}
             disabled={isLocating}
-            className="w-full h-10 rounded-[12px] border border-[#0F766E]/30 bg-emerald-50/60 hover:bg-emerald-50 text-[#0F766E] text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
+            className="w-full h-10 rounded-[12px] border border-[#4F33D6]/30 bg-emerald-50/60 hover:bg-emerald-50 text-[#4F33D6] text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
           >
             {isLocating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -212,7 +212,7 @@ export function LocationCombobox({
                 >
                   <MapPin
                     className={`w-4 h-4 mt-0.5 shrink-0 ${
-                      entry.kind === 'district' ? 'text-[#0F766E]' : 'text-slate-400'
+                      entry.kind === 'district' ? 'text-[#4F33D6]' : 'text-slate-400'
                     }`}
                   />
                   <span className="min-w-0 flex-1">

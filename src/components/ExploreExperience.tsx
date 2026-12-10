@@ -87,6 +87,24 @@ function Chapter({ id, onActive, children }: { id: number; onActive: (id: number
 }
 
 
+/** ข้อความเกริ่นก่อนแต่ละบท: ประโยคหลักตัวใหญ่ + คำอธิบายสั้นๆ ค่อยตามด้วยข้อมูล */
+function LeadIn({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      id={id}
+      initial={reduce ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-15%' }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
+      className="mx-auto flex min-h-[70dvh] max-w-2xl flex-col justify-center px-6 py-16"
+    >
+      <h2 className="text-balance text-3xl font-bold leading-tight text-slate-900 sm:text-5xl">{title}</h2>
+      <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">{children}</p>
+    </motion.div>
+  );
+}
+
 /** เทียบ PM2.5 วันนี้กับค่าเฉลี่ยทั่วประเทศและเพดาน WHO แล้วเลือกบทพูดตามอารมณ์ */
 function ComparisonNote({ area, pm25 }: { area: string; pm25: number }) {
   if (!(pm25 > 0)) return null;
@@ -121,8 +139,8 @@ function ScrollGuide({ visible }: { visible: boolean }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
-          onClick={() => document.getElementById('chapter-2')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })}
-          className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+          onClick={() => document.getElementById('lead-2')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })}
+          className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
           <span className={`flex items-center gap-2 ${reduce ? '' : 'podpai-nudge'}`}>
             เลื่อนลงเพื่อเปิดปูม 365 วัน <ChevronDown className="h-4 w-4" aria-hidden />
@@ -220,8 +238,8 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
   return (
     <div className="w-full">
       {/* Step 1: Landing */}
-      <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gradient-to-b from-teal-50 to-white px-5 py-10 text-center">
-        <div className="flex items-center gap-2 text-teal-700"><Wind className="h-6 w-6" /><span className="text-lg font-bold">ปอดภัย</span></div>
+      <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gradient-to-b from-brand-50 to-white px-5 py-10 text-center">
+        <div className="flex items-center gap-2 text-brand-700"><Wind className="h-6 w-6" /><span className="text-lg font-bold">ปอดภัย</span></div>
         <h1 className="max-w-xl text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">อากาศที่คุณหายใจทุกวัน สะสมเป็นภาระของปอดแค่ไหน</h1>
         <p className="max-w-md text-slate-600">ดูค่าฝุ่น PM2.5 ย้อนหลัง 1 ปีของพื้นที่คุณ แล้วลองปรับไลฟ์สไตล์เพื่อดูแนวโน้มความเสี่ยงที่เปลี่ยนไป</p>
         <LineAddFriendButton />
@@ -233,7 +251,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
             type="button"
             onClick={explore}
             disabled={loading || !location}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-4 text-base font-semibold text-white shadow disabled:opacity-50"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 px-5 py-4 text-base font-semibold text-white shadow disabled:opacity-50"
           >
             {loading && <Loader2 className="h-5 w-5 animate-spin" />}
             สำรวจอากาศในพื้นที่ของคุณ
@@ -244,6 +262,9 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
       {/* Step 2: Scrollytelling */}
       {exploreAir && (
         <div ref={storyRef}>
+          <LeadIn id="lead-1" title="เราหายใจประมาณ 20,000 ครั้งต่อวัน">
+            ทุกครั้งที่หายใจเข้า อากาศรอบตัวคือสิ่งที่ปอดได้รับ แล้วอากาศที่คุณหายใจอยู่ตอนนี้ในพื้นที่ของคุณเป็นอย่างไร ลองดูตัวเลขจริงกัน
+          </LeadIn>
           <Chapter id={1} onActive={setActive}>
             <div className={`w-full max-w-2xl rounded-3xl bg-gradient-to-b ${tone.bg} p-8 text-center transition-colors duration-700`}>
               <p className="text-sm text-slate-600">PM2.5 วันนี้ที่ {location?.display_name}</p>
@@ -258,6 +279,9 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
             </div>
           </Chapter>
 
+          <LeadIn id="lead-2" title="ตัวเลขวันนี้บอกได้แค่วันเดียว">
+            แต่ปอดของเราอยู่กับอากาศทุกวัน ไม่ใช่แค่วันนี้ ปฏิทินถัดไปคือ 365 วันที่ผ่านมา แต่ละช่องคือหนึ่งวัน ยิ่งเข้มยิ่งฝุ่นแรง
+          </LeadIn>
           <Chapter id={2} onActive={setActive}>
             <div className="w-full max-w-4xl">
               <h2 className="mb-1 text-2xl font-bold text-slate-900">365 วันที่ผ่านมา</h2>
@@ -267,6 +291,9 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
             </div>
           </Chapter>
 
+          <LeadIn id="lead-3" title="ฝุ่นรายวันค่อยๆ สะสมตามอายุ">
+            ถ้าอยู่ในอากาศแบบนี้ไปเรื่อยๆ ภาระฝุ่นจะก่อตัวทีละนิดจนถึงวัยสูงอายุ ลองใส่อายุของคุณแล้วดูว่าเส้นนี้พาไปถึงไหน
+          </LeadIn>
           <Chapter id={3} onActive={setActive}>
             <div className="w-full max-w-3xl rounded-3xl bg-white p-5 shadow-sm sm:p-8">
               <h2 className="text-2xl font-bold text-slate-900">ภาระฝุ่นสะสมจนถึงอายุ 78 ปี</h2>
@@ -285,7 +312,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
               <p className="mt-4 text-slate-700">
                 ตัวเลขนี้คือค่าเฉลี่ยของพื้นที่ (ประมาณ {cAmb.toFixed(1)} µg/m³) โดยยังไม่รวมพฤติกรรมของคุณ มาดูกันว่าไลฟ์สไตล์ของคุณทำให้ปอดเสี่ยงมากหรือน้อยกว่านี้แค่ไหน
               </p>
-              <button type="button" onClick={onContinue} className="mt-5 w-full rounded-2xl bg-teal-700 px-5 py-4 font-semibold text-white">
+              <button type="button" onClick={onContinue} className="mt-5 w-full rounded-2xl bg-brand-700 px-5 py-4 font-semibold text-white">
                 ตอบคำถามไลฟ์สไตล์ของคุณ
               </button>
               <div className="mt-4"><MedicalDisclaimer /></div>

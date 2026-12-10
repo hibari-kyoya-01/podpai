@@ -236,7 +236,7 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
                     <span>
                       {preset.label}
                       {preset.value === recommendedThreshold && (
-                        <span className="ml-1.5 text-[10px] font-bold text-[#0F766E]">
+                        <span className="ml-1.5 text-[10px] font-bold text-[#4F33D6]">
                           (แนะนำ)
                         </span>
                       )}
@@ -288,7 +288,7 @@ export function LineConnectModal({ open, onClose }: LineConnectModalProps) {
                     <button
                       type="button"
                       onClick={handleCopyCode}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#0F766E] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#4F33D6] cursor-pointer"
                     >
                       {copied ? (
                         <>

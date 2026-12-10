@@ -193,7 +193,7 @@ export function Pm25CalendarHeatmap({ series }: { series: DailyPm25[] }) {
         <button
           type="button"
           onClick={() => setMultiYear((v) => !v)}
-          className="mt-3 text-sm font-medium text-teal-700 underline"
+          className="mt-3 text-sm font-medium text-brand-700 underline"
         >
           {multiYear ? 'ดูเฉพาะ 365 วันล่าสุด' : 'ดูย้อนหลัง 3 ปี'}
         </button>

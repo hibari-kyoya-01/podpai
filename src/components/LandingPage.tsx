@@ -213,7 +213,7 @@ export function LandingPage() {
           <div className="flex flex-col items-center text-center">
             <div className="w-full flex items-center justify-between mb-1">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200/80 shadow-2xs text-xs">
-                <Activity className="w-3.5 h-3.5 text-[#0F766E]" />
+                <Activity className="w-3.5 h-3.5 text-[#4F33D6]" />
                 <span className="text-slate-500">PM2.5</span>
                 <span className="font-bold text-slate-800 tabular-nums">
                   24 µg/m³
@@ -241,7 +241,7 @@ export function LandingPage() {
             <br />
             ปอดของคุณรับฝุ่น
             <br />
-            <span className="text-[#0F766E]">ไปแค่ไหนแล้ว?</span>
+            <span className="text-[#4F33D6]">ไปแค่ไหนแล้ว?</span>
           </h1>
           <p className="text-sm leading-relaxed text-slate-600">
             จำลองผลกระทบจากค่าฝุ่น PM2.5 ย้อนหลัง 3 ปีในพื้นที่ที่คุณอยู่จริง
@@ -259,7 +259,7 @@ export function LandingPage() {
               onClick={() => setConsentAccepted(!consentAccepted)}
               className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                 consentAccepted
-                  ? 'bg-[#0F766E] border-[#0F766E] text-white'
+                  ? 'bg-[#4F33D6] border-[#4F33D6] text-white'
                   : 'bg-white border-slate-300'
               }`}
             >
@@ -278,7 +278,7 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => setSkipOnlyMode(!skipOnlyMode)}
-              className="text-xs font-medium text-[#0F766E] hover:underline text-left"
+              className="text-xs font-medium text-[#4F33D6] hover:underline text-left"
             >
               {skipOnlyMode
                 ? '✓ กำลังเลือก: ดูค่าฝุ่นโดยไม่กรอกข้อมูลสุขภาพ'
@@ -304,7 +304,7 @@ export function LandingPage() {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={handleContinueWithSavedLocation}
-            className="w-full min-h-[52px] px-4 py-2 rounded-[14px] bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="w-full min-h-[52px] px-4 py-2 rounded-[14px] bg-[#4F33D6] hover:bg-[#3F29AD] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
           >
             <MapPin className="w-4 h-4 shrink-0" />
             <span className="truncate">ไปต่อด้วยพื้นที่นี้: {savedLocationName}</span>
@@ -317,7 +317,7 @@ export function LandingPage() {
           whileTap={{ scale: 0.98 }}
           disabled={isLocating}
           onClick={handleUseCurrentLocation}
-          className="w-full h-[52px] rounded-[14px] bg-[#0F766E] hover:bg-[#0D655E] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+          className="w-full h-[52px] rounded-[14px] bg-[#4F33D6] hover:bg-[#3F29AD] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
         >
           {isLocating ? (
             <>
@@ -360,7 +360,7 @@ export function LandingPage() {
 
         <div className="pt-3 mt-1 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
-            <HeartHandshake className="w-3.5 h-3.5 text-[#0F766E]" />
+            <HeartHandshake className="w-3.5 h-3.5 text-[#4F33D6]" />
             เข้าใจผลกระทบจากอากาศรอบตัว
           </span>
           <span className="inline-flex items-center gap-0.5">

@@ -152,7 +152,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
     <div className="mx-auto w-full max-w-2xl px-4 pb-10">
       {/* จังหวะที่ 1: เปิดม่าน — น้องปอด + RR */}
       <section id="beat-1" className="flex min-h-dvh flex-col items-center justify-center gap-3 text-center">
-        <p className="text-sm font-semibold text-teal-800">ผลของคุณที่ {location?.display_name}</p>
+        <p className="text-sm font-semibold text-brand-800">ผลของคุณที่ {location?.display_name}</p>
         <motion.div {...pop}><LungMascot mood={autoMood} size={230} /></motion.div>
         <h1 className="text-3xl font-bold" style={{ color: LUNG_MOOD_COPY[autoMood].accent }}>{LUNG_MOOD_COPY[autoMood].name}</h1>
         <p className="max-w-sm text-[15px] leading-relaxed text-slate-700">{LUNG_MOOD_COPY[autoMood].line}</p>
@@ -162,7 +162,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
           <p className="text-xs text-slate-500">ช่วงความเชื่อมั่น {rr.lower.toFixed(2)}–{rr.upper.toFixed(2)}</p>
         </div>
         <div className="mt-2 max-w-sm"><MedicalDisclaimer variant="compact" /></div>
-        <button type="button" onClick={() => toBeat('beat-2')} className="mt-3 flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+        <button type="button" onClick={() => toBeat('beat-2')} className="mt-3 flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
           เลื่อนลงดูปฏิทินฝุ่นของคุณ <ChevronDown className="h-4 w-4 podpai-nudge" aria-hidden />
         </button>
       </section>
@@ -185,7 +185,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
           <ul className="mt-3 space-y-2.5">
             {actions.map((t) => (
               <li key={t} className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5">
-                <Check className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-teal-700 p-1 text-white" aria-hidden />
+                <Check className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-brand-700 p-1 text-white" aria-hidden />
                 <span className="text-[15px] leading-snug text-slate-800">{t}</span>
               </li>
             ))}
@@ -196,7 +196,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
           <div className="mt-3"><MedicalDisclaimer variant="compact" /></div>
         </motion.div>
         <div className="flex justify-center">
-          <button type="button" onClick={() => toBeat('beat-3')} className="flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <button type="button" onClick={() => toBeat('beat-3')} className="flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
             ไปรับโปสเตอร์ของคุณ <ChevronDown className="h-4 w-4 podpai-nudge" aria-hidden />
           </button>
         </div>
@@ -212,11 +212,11 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
               type="button"
               aria-pressed={mood === m}
               onClick={() => setSkin(m === autoMood ? null : m)}
-              className={`flex flex-col items-center rounded-2xl border-2 p-1.5 text-[11px] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${mood === m ? 'border-teal-700 bg-white shadow-sm' : 'border-transparent bg-slate-100'}`}
+              className={`flex flex-col items-center rounded-2xl border-2 p-1.5 text-[11px] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${mood === m ? 'border-brand-700 bg-white shadow-sm' : 'border-transparent bg-slate-100'}`}
             >
               <LungMascot mood={m} size={52} still />
               <span className="mt-1 text-center">{LUNG_MOOD_COPY[m].name}</span>
-              {m === autoMood && <span className="mt-0.5 rounded-full bg-teal-700 px-1.5 text-[10px] text-white">แนะนำ</span>}
+              {m === autoMood && <span className="mt-0.5 rounded-full bg-brand-700 px-1.5 text-[10px] text-white">แนะนำ</span>}
             </button>
           ))}
         </div>
@@ -250,15 +250,15 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={download} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={download} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
             {downloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}ดาวน์โหลดโปสเตอร์
           </button>
-          <button type="button" onClick={share} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-teal-700 px-4 py-3 font-semibold text-teal-800 disabled:opacity-50">
+          <button type="button" onClick={share} disabled={downloading} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-brand-700 px-4 py-3 font-semibold text-brand-800 disabled:opacity-50">
             <Share2 className="h-5 w-5" />แชร์
           </button>
           <button type="button" onClick={onEdit} className="rounded-2xl border border-slate-300 px-4 py-3 text-slate-700">แก้คำตอบ</button>
         </div>
-        {copied && <p className="text-sm text-teal-800" role="status">คัดลอกแล้ว</p>}
+        {copied && <p className="text-sm text-brand-800" role="status">คัดลอกแล้ว</p>}
         <p className="text-[11px] leading-relaxed text-slate-500">{MEDICAL_DISCLAIMER_V11_TH}</p>
 
       {botId && (

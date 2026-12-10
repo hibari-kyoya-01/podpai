@@ -141,7 +141,7 @@ export function ResultCardGenerator() {
                   type="button"
                   onClick={() => setRatio(tab.id)}
                   className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    active ? 'text-[#0F766E]' : 'text-slate-600'
+                    active ? 'text-[#4F33D6]' : 'text-slate-600'
                   }`}
                 >
                   {active && (
@@ -152,7 +152,7 @@ export function ResultCardGenerator() {
                         stiffness: 420,
                         damping: 32,
                       }}
-                      className="absolute inset-0 rounded-xl bg-white border border-[#0F766E]/35 shadow-2xs"
+                      className="absolute inset-0 rounded-xl bg-white border border-[#4F33D6]/35 shadow-2xs"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-1.5">
@@ -286,7 +286,7 @@ export function ResultCardGenerator() {
             whileTap={{ scale: 0.98 }}
             disabled={isDownloading}
             onClick={handleDownloadPng}
-            className="w-full h-12 rounded-[14px] bg-[#0F766E] hover:bg-[#0D655E] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            className="w-full h-12 rounded-[14px] bg-[#4F33D6] hover:bg-[#3F29AD] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             {isDownloading ? (
               <>

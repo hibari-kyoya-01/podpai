@@ -1,9 +1,20 @@
 @import "tailwindcss";
 
+/* v1.2 palette: "signal violet" แทนเขียวอมฟ้าของ v1.1 (สีระดับฝุ่น/ความเสี่ยงยังเป็นสีสื่อความหมายเดิม) */
+@theme {
+  --color-brand-50: #F3F0FF;
+  --color-brand-100: #E7E1FF;
+  --color-brand-200: #CFC4FF;
+  --color-brand-500: #7157F5;
+  --color-brand-600: #5F43EE;
+  --color-brand-700: #4F33D6;
+  --color-brand-800: #3F29AD;
+}
+
 :root {
-  --surface-bg: #F8FAFC;
+  --surface-bg: #F7F6FB;
   --surface-card: #FFFFFF;
-  --action-primary: #0F766E;
+  --action-primary: #4F33D6;
   --action-line: #06C755;
 }
 
@@ -11,8 +22,8 @@ html,
 body {
   background-color: var(--surface-bg);
   color: #0F172A;
-  font-family: var(--font-ibm-plex-thai), system-ui, sans-serif;
-  line-height: 1.6;
+  font-family: var(--font-prompt), system-ui, sans-serif;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
 
