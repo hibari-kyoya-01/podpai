@@ -10,7 +10,8 @@ import { LungMascot } from '@/components/LungMascot';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
 import { Pm25CalendarHeatmap } from '@/components/Pm25CalendarHeatmap';
 import { resolveDefaultAlertThreshold } from '@/config/alert-thresholds.config';
-import { LUNG_MOOD_COPY, LUNG_MOOD_ORDER, pickLungMood, type LungMood } from '@/config/lung-mood.config';
+import { rrHeadline, rrPercent, rrPercentRange, rrTimes, RR_BASELINE_NOTE } from '@/lib/rr-format';
+import { LUNG_MOOD_COPY, pickLungMood } from '@/config/lung-mood.config';
 import { createLineLinkApi, isBackendConfigured } from '@/lib/api-client';
 import { clampAge, countDailyBands, lastNDays } from '@/lib/exposure-model';
 import { buildLineAddFriendUrl, buildLineOaMessageUrl, getLineBotId } from '@/lib/line-oa';
@@ -52,7 +53,6 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.35);
-  const [skin, setSkin] = useState<LungMood | null>(null);
   const reduce = useReducedMotion();
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -69,7 +69,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
   );
   const series = useMemo(() => (exploreAir?.daily_series ?? []).map((d) => ({ date: d.date, pm25: d.pm25_avg })), [exploreAir]);
   const autoMood = pickLungMood(rr.mean, answers);
-  const mood = skin ?? autoMood;
+  const mood = autoMood; // โปสเตอร์แสดงน้องปอดตามระดับความเสี่ยงจริงเสมอ
   const mc = LUNG_MOOD_COPY[mood];
   const actions = useMemo(() => buildActions(answers, Boolean(getLineBotId())), [answers]);
   const riskLevel = simulationResult?.risk.risk_level;
@@ -158,8 +158,9 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
         <p className="max-w-sm text-[15px] leading-relaxed text-slate-700">{LUNG_MOOD_COPY[autoMood].line}</p>
         <div className="mt-2 rounded-3xl px-8 py-4" style={{ background: LUNG_MOOD_COPY[autoMood].tint }}>
           <p className="text-xs text-slate-600">แนวโน้มความเสี่ยงสัมพัทธ์ (ค่าประมาณ เทียบอากาศตามเกณฑ์ WHO 5 µg/m³)</p>
-          <p className="text-6xl font-bold tabular-nums" style={{ color: LUNG_MOOD_COPY[autoMood].accent }}>{rr.mean.toFixed(2)}×</p>
-          <p className="text-xs text-slate-500">ช่วงความเชื่อมั่น {rr.lower.toFixed(2)}–{rr.upper.toFixed(2)}</p>
+          <p className="text-5xl font-bold tabular-nums" style={{ color: LUNG_MOOD_COPY[autoMood].accent }}>{rrHeadline(rr.mean)}</p>
+          <p className="mt-1 text-xs text-slate-600">{RR_BASELINE_NOTE}</p>
+          <p className="text-xs text-slate-500">ช่วงค่าประมาณที่เป็นไปได้ {rr.lower.toFixed(2)}–{rr.upper.toFixed(2)} เท่า ({rrPercentRange(rr.lower, rr.upper)})</p>
         </div>
         <div className="mt-2 max-w-sm"><MedicalDisclaimer variant="compact" /></div>
         <button type="button" onClick={() => toBeat('beat-2')} className="mt-3 flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
@@ -192,7 +193,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
           </ul>
         </motion.div>
         <motion.div {...reveal} className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
-          <CumulativeBurdenChart points={points} baseLabel="ไลฟ์สไตล์ของคุณ" />
+          <CumulativeBurdenChart points={points} baseLabel="ไลฟ์สไตล์ของคุณ" userAge={clampAge(answers.age)} />
           <div className="mt-3"><MedicalDisclaimer variant="compact" /></div>
         </motion.div>
         <div className="flex justify-center">
@@ -202,26 +203,9 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
         </div>
       </section>
 
-      {/* จังหวะที่ 3: โปสเตอร์ 4:5 + สกินน้องปอด */}
+      {/* จังหวะที่ 3: โปสเตอร์ 4:5 (น้องปอดตามความเสี่ยงจริง) */}
       <section id="beat-3" className="space-y-5 pt-6">
         <h2 className="text-xl font-bold text-slate-900">โปสเตอร์ของคุณ</h2>
-        <div role="group" aria-label="เลือกสกินน้องปอด" className="grid grid-cols-4 gap-2">
-          {LUNG_MOOD_ORDER.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mood === m}
-              onClick={() => setSkin(m === autoMood ? null : m)}
-              className={`flex flex-col items-center rounded-2xl border-2 p-1.5 text-[11px] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${mood === m ? 'border-brand-700 bg-white shadow-sm' : 'border-transparent bg-slate-100'}`}
-            >
-              <LungMascot mood={m} size={52} still />
-              <span className="mt-1 text-center">{LUNG_MOOD_COPY[m].name}</span>
-              {m === autoMood && <span className="mt-0.5 rounded-full bg-brand-700 px-1.5 text-[10px] text-white">แนะนำ</span>}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-slate-500">สกินแนะนำเลือกจากแนวโน้มความเสี่ยงของคุณ ส่วนสกินอื่นเป็นแค่หน้าตาของโปสเตอร์ ไม่เปลี่ยนค่าที่คำนวณ</p>
-
         <div ref={wrapRef} className="w-full overflow-hidden rounded-3xl shadow-md" style={{ height: POSTER_H * scale }}>
           <div
             ref={cardRef}
@@ -237,7 +221,8 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
             <p className="mt-[10px] max-w-[880px] text-[38px] leading-snug">{mc.line}</p>
             <div className="mt-[34px] w-full rounded-[40px] bg-white/80 px-[48px] py-[28px]">
               <p className="text-[30px] text-slate-600">แนวโน้มความเสี่ยงสัมพัทธ์ (ค่าประมาณ เทียบเกณฑ์ WHO)</p>
-              <p className="text-[132px] font-bold leading-none tabular-nums" style={{ color: mc.accent }}>{rr.mean.toFixed(2)}×</p>
+              <p className="text-[132px] font-bold leading-none tabular-nums" style={{ color: mc.accent }}>{rrPercent(rr.mean) > 0 ? `+${rrPercent(rr.mean)}%` : `${rrPercent(rr.mean)}%`}</p>
+              <p className="mt-[6px] text-[30px] text-slate-700">({rrTimes(rr.mean)} · เทียบเกณฑ์ WHO 1.00 เท่า)</p>
               <div className="mt-[22px] flex h-[26px] w-full overflow-hidden rounded-full">
                 <div style={{ width: pct(counts.high), background: '#C53030' }} />
                 <div style={{ width: pct(counts.medium), background: '#F6AD55' }} />

@@ -26,7 +26,7 @@ export const CARD_REACTIONS: Record<string, string> = {
   'residence_enclosure:fan_open_window': 'เปิดหน้าต่างวันฝุ่นสูงเท่ากับเชิญฝุ่นเข้าบ้านเลยนะ',
   'residence_enclosure:open_house': 'บ้านเปิดโล่งแบบนี้ ฝุ่นข้างนอกกับข้างในแทบไม่ต่างกัน',
   'workplace_type:office_filtered': 'อาคารมีระบบกรอง ได้เปรียบเลย',
-  'workplace_type:semi_open': 'กึ่งเปิดก็รับฝุ่นกึ่งๆ ลองหาจุดนั่งที่ลมไม่พัดฝุ่นเข้า',
+  'workplace_type:semi_open': 'อาคารปิดทั่วไปหรือพื้นที่กึ่งเปิดกันฝุ่นได้บางส่วน ถ้ามีเครื่องฟอกหรือจุดนั่งที่ลมไม่พัดฝุ่นเข้าจะดีขึ้น',
   'workplace_type:outdoor': 'ทำงานกลางแจ้ง หน้ากากคือเพื่อนสนิทของคุณเลย',
   'close_window_high_pm:always': 'เก่งมาก วันฝุ่นสูงปิดหน้าต่างทุกครั้ง',
   'close_window_high_pm:sometimes': 'บางครั้งก็ยังดีกว่าไม่ทำเลย ลองให้เป็นนิสัยดูนะ',

@@ -32,8 +32,8 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     title: 'รอบที่ 1 · ภาพรวมชีวิตประจำวัน',
     questions: [
       { no: '3', key: 'outdoor_duration', title: 'ใน 1 วัน คุณอยู่กลางแจ้งนานแค่ไหน (ไม่รวมเดินทาง)', options: [
-        { value: 'none', label: 'แทบไม่ออก' }, { value: 'some', label: 'ไม่เกิน 1 ชม.' },
-        { value: 'half_day', label: 'ครึ่งวัน' }, { value: 'almost_all_day', label: 'เกือบทั้งวัน' } ] },
+        { value: 'none', label: 'แทบไม่ออกกลางแจ้ง (น้อยกว่า 30 นาที/วัน)' }, { value: 'some', label: 'ช่วงสั้นๆ ระหว่างวัน (30 นาที - 2 ชั่วโมง/วัน)' },
+        { value: 'half_day', label: 'ประมาณครึ่งวัน (2 - 5 ชั่วโมง/วัน)' }, { value: 'almost_all_day', label: 'เกือบทั้งวัน (มากกว่า 5 ชั่วโมง/วัน)' } ] },
       { no: '4', key: 'primary_environment', title: 'สถานที่ที่คุณอยู่เป็นหลัก', options: [
         { value: 'home_ac', label: 'บ้าน/ห้องแอร์' }, { value: 'office', label: 'ออฟฟิศ' },
         { value: 'open_home', label: 'บ้านเปิดโล่ง' }, { value: 'outdoor', label: 'กลางแจ้ง' } ] },
@@ -44,16 +44,16 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     title: 'มิติ A · การเดินทางและที่พักอาศัย',
     questions: [
       { no: '5', key: 'commute_mode', title: 'เดินทางไปทำงาน/เรียนด้วยอะไร', options: [
-        { value: 'wfh', label: 'ทำงานที่บ้าน' }, { value: 'car_closed_ac', label: 'รถยนต์ปิดแอร์' },
-        { value: 'bts_mrt', label: 'รถไฟฟ้า' }, { value: 'bus_songthaew', label: 'รถเมล์/สองแถว' },
-        { value: 'motorcycle', label: 'มอเตอร์ไซค์' }, { value: 'walk_bike', label: 'เดิน/จักรยาน' } ] },
+        { value: 'wfh', label: 'ทำงาน/เรียนที่บ้าน (ไม่ต้องเดินทาง)' }, { value: 'car_closed_ac', label: 'รถยนต์ส่วนตัว (ปิดกระจกเปิดแอร์)' },
+        { value: 'bts_mrt', label: 'รถไฟฟ้า / รถไฟใต้ดิน' }, { value: 'bus_songthaew', label: 'รถเมล์ / รถสองแถว' },
+        { value: 'motorcycle', label: 'มอเตอร์ไซค์' }, { value: 'walk_bike', label: 'เดินเท้า / ปั่นจักรยาน' } ] },
       { no: '6', key: 'commute_duration', title: 'เวลาเดินทางไป-กลับต่อวัน', options: [
         { value: 'under_30', label: 'ไม่เกิน 30 นาที' }, { value: '30_90', label: '30–90 นาที' }, { value: 'over_90', label: 'มากกว่า 90 นาที' } ] },
       { no: '7', key: 'residence_enclosure', title: 'ที่พักอาศัยของคุณมิดชิดแค่ไหน', feedbackCopy: RESIDENCE_FEEDBACK_COPY, options: [
         { value: 'aircon_tight', label: 'ห้องแอร์ ปิดสนิท' }, { value: 'aircon_standard', label: 'ห้องแอร์ทั่วไป' },
         { value: 'fan_open_window', label: 'พัดลม เปิดหน้าต่าง' }, { value: 'open_house', label: 'บ้านเปิดโล่ง' } ] },
       { no: '8', key: 'workplace_type', title: 'ที่ทำงาน/ที่เรียนเป็นแบบไหน', toggleTo: 'office_filtered', toggleLabel: 'ลองทำงานในอาคารที่มีระบบกรองอากาศ', options: [
-        { value: 'office_filtered', label: 'อาคารมีระบบกรอง' }, { value: 'semi_open', label: 'กึ่งเปิด' }, { value: 'outdoor', label: 'กลางแจ้ง' } ] },
+        { value: 'office_filtered', label: 'อาคารปิดที่มีระบบกรองอากาศ' }, { value: 'semi_open', label: 'อาคารปิดทั่วไป (ไม่มีเครื่องฟอก) / พื้นที่กึ่งเปิด' }, { value: 'outdoor', label: 'พื้นที่กลางแจ้งเป็นหลัก' } ] },
       { no: '9', key: 'close_window_high_pm', title: 'วันฝุ่นสูง คุณปิดหน้าต่างเปิดแอร์ไหม', toggleTo: 'always', toggleLabel: 'ลองปิดหน้าต่างทุกครั้งที่ฝุ่นสูง', options: [
         { value: 'always', label: 'ทุกครั้ง' }, { value: 'sometimes', label: 'บางครั้ง' }, { value: 'never', label: 'ไม่เคย' } ] },
     ],
