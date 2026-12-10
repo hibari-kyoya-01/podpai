@@ -6,6 +6,7 @@ import {
   buildThaiLocationIndex,
   findNearestDistrict,
   formatEntryDisplayName,
+  resolveEnterSelection,
   searchThaiLocations,
 } from '../../src/lib/thai-location-search.ts';
 
@@ -71,5 +72,24 @@ describe('Thai location dataset & search', () => {
     const firstSub = r.findIndex((e) => e.kind === 'subdistrict');
     const lastCmDistrict = r.map((e) => e.kind === 'district' && e.province === 'เชียงใหม่').lastIndexOf(true);
     assert.ok(firstSub === -1 || firstSub > lastCmDistrict);
+  });
+
+  it('Enter/Search key picks the first match for "คลองสามวา" (mobile keyboard flow)', () => {
+    const shown = searchThaiLocations(index, 'คลองสามวา', 40);
+    const picked = resolveEnterSelection(index, 'คลองสามวา', shown, 'คลองสามวา', 0);
+    assert.equal(picked?.districtLabel, 'เขตคลองสามวา');
+    // ไฮไลต์แถวอื่น (เช่น แขวงสามวาตะวันตก) ก็เลือกตามแถวนั้น
+    const sub = shown.findIndex((e) => e.subdistrictLabel === 'แขวงสามวาตะวันตก');
+    assert.ok(sub > 0);
+    assert.equal(resolveEnterSelection(index, 'คลองสามวา', shown, 'คลองสามวา', sub)?.subdistrictLabel, 'แขวงสามวาตะวันตก');
+  });
+
+  it('Enter uses a fresh search when the list is stale or empty, and waits when the index is not loaded', () => {
+    const stale = searchThaiLocations(index, 'คลอง', 40);
+    assert.equal(resolveEnterSelection(index, 'คลองสามวา', stale, 'คลอง', 3)?.districtLabel, 'เขตคลองสามวา');
+    assert.equal(resolveEnterSelection(index, 'คลองสามวา', [], '', 0)?.districtLabel, 'เขตคลองสามวา');
+    assert.equal(resolveEnterSelection(null, 'คลองสามวา', [], '', 0), null);
+    assert.equal(resolveEnterSelection(index, '   ', [], '', 0), null);
+    assert.equal(resolveEnterSelection(index, 'zzzzzz', [], '', 0), null);
   });
 });
