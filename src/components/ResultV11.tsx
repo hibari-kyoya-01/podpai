@@ -2,7 +2,7 @@
 
 import { toPng } from 'html-to-image';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, Copy, Download, Loader2, RotateCcw, Share2, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, Loader2, RotateCcw, Share2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CumulativeBurdenChart } from '@/components/CumulativeBurdenChart';
@@ -177,7 +177,7 @@ export function ResultV11({ onEdit }: { onEdit: () => void }) {
           </motion.div>
         )}
         <motion.div {...reveal} className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
-          <p className="flex items-center gap-2 font-bold"><Sparkles className="h-5 w-5 text-amber-700" aria-hidden />เฮ้ย ดูปฏิทินฝุ่นข้างบนสิ...</p>
+          <p className="font-bold">เฮ้ย ดูปฏิทินฝุ่นข้างบนสิ...</p>
           <p className="mt-2 leading-relaxed">ถ้าเราปล่อยให้ปอดรับฝุ่นสะสมแบบนี้ไปเรื่อยๆ โดยไม่ทำอะไรเลย อีก 10–20 ปีข้างหน้าปอดอาจต้องทำงานหนักเกินจำเป็น เริ่มเปลี่ยนแค่วันละนิดตั้งแต่วันนี้กันเถอะ!</p>
         </motion.div>
         <motion.div {...reveal} className="rounded-3xl bg-white p-5 shadow-sm">

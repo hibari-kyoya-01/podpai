@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getLineAddFriendUrl, getLineBotId } from '@/lib/line-oa';
 
 /**
@@ -35,8 +36,23 @@ export function LineOaQrCode({ size = 148 }: { size?: number }) {
  */
 export function LineAddFriendButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false); // portal ต้องรอ client เพื่อไม่ให้ hydration ไม่ตรงกัน
+  useEffect(() => setMounted(true), []);
   const url = getLineAddFriendUrl();
   const isProd = process.env.NEXT_PUBLIC_APP_ENV === 'production';
+
+  // ล็อกการเลื่อนหน้าจอด้านหลังระหว่างเปิดหน้าต่าง + ปิดด้วยปุ่ม Esc
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   if (!url) {
     if (isProd) return null;
@@ -65,13 +81,15 @@ export function LineAddFriendButton({ compact = false }: { compact?: boolean }) 
         <span>แอดไลน์ปอดภัย (LINE OA)</span>
       </button>
 
+      {/* เรนเดอร์ที่ document.body เพื่อไม่ติด stacking context ของ Hero/การ์ด Scrollytelling */}
+      {mounted && createPortal(
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-[9998] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setOpen(false)}
           >
             <motion.div
@@ -83,7 +101,7 @@ export function LineAddFriendButton({ compact = false }: { compact?: boolean }) 
               role="dialog"
               aria-modal="true"
               aria-label="แอดไลน์ปอดภัย"
-              className="w-full max-w-[430px] bg-white rounded-t-[24px] sm:rounded-[20px] p-5 space-y-4 shadow-xl"
+              className="relative z-[9999] w-full max-w-[430px] bg-white rounded-t-[24px] sm:rounded-[20px] p-5 space-y-4 shadow-xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -129,7 +147,9 @@ export function LineAddFriendButton({ compact = false }: { compact?: boolean }) 
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body,
+      )}
     </>
   );
 }
