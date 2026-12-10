@@ -218,6 +218,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
 
   // เลื่อนไปบทถัดไปหลัง exploreAir render แล้วเท่านั้น (storyRef ยังเป็น null ใน rAF แรกได้)
   const scrollPending = useRef(false);
+  const exploreSeq = useRef(0); // เลือกพื้นที่ใหม่ระหว่างรอ → ผลของคำขอเก่าที่ตามมาทีหลังต้องไม่เขียนทับ
   useEffect(() => {
     if (!scrollPending.current || !exploreAir) return;
     scrollPending.current = false;
@@ -254,18 +255,21 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
 
   const explore = async (loc: { lat: number; lng: number } | null = location) => {
     if (!loc) { setError('กรุณาเลือกพื้นที่ก่อน'); return; }
+    const seq = ++exploreSeq.current;
     setLoading(true);
     setError(null);
     try {
       const air = isBackendConfigured()
         ? (await getAirQualityApi(loc.lat, loc.lng)).air_quality
         : previewAir(loc.lat, loc.lng);
+      if (seq !== exploreSeq.current) return;
       scrollPending.current = true;
       setExploreAir(air);
     } catch (err) {
+      if (seq !== exploreSeq.current) return;
       setError(err instanceof ApiClientError ? toFriendlyThaiError(err.code, err.message) : 'ดึงข้อมูลฝุ่นไม่สำเร็จ กรุณาลองใหม่');
     } finally {
-      setLoading(false);
+      if (seq === exploreSeq.current) setLoading(false);
     }
   };
 

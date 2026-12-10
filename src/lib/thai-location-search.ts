@@ -217,3 +217,21 @@ export function formatEntryDisplayName(entry: ThaiLocationEntry): string {
     ? `${entry.subdistrictLabel}, ${entry.districtLabel}, ${shortProvince}`
     : `${entry.districtLabel}, ${shortProvince}`;
 }
+
+/**
+ * ผลที่ควรเลือกเมื่อผู้ใช้กด Enter/ปุ่มค้นหาบนคีย์บอร์ด
+ * - รายการที่แสดงอยู่ตรงกับคำที่พิมพ์ → ใช้แถวที่ไฮไลต์ (activeIdx)
+ * - รายการยังตามไม่ทัน (หน่วงค้นหา 80 ms บนมือถือ) → ค้นใหม่จากคำปัจจุบันแล้วเลือกอันดับแรก
+ * - รายชื่อยังโหลดไม่เสร็จ → null (ผู้เรียกจำไว้แล้วเลือกให้เมื่อพร้อม)
+ */
+export function resolveEnterSelection(
+  index: ThaiLocationIndex | null,
+  query: string,
+  shown: ThaiLocationEntry[],
+  shownQuery: string,
+  activeIdx: number,
+): ThaiLocationEntry | null {
+  if (!index || !query.trim()) return null;
+  if (shownQuery === query && shown.length > 0) return shown[Math.min(Math.max(activeIdx, 0), shown.length - 1)];
+  return searchThaiLocations(index, query, 40)[0] ?? null;
+}
