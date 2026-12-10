@@ -65,13 +65,13 @@ export function CumulativeBurdenChart({
         <path d={line(points.map((p) => p.cumulativeBurdenWho))} fill="none" stroke="#2B6CB0" strokeWidth={2} strokeDasharray="6 4" />
         <path d={line(points.map((p) => p.cumulativeBurdenUser))} fill="none" stroke="#DD6B20" strokeWidth={3} />
         {overlay && overlay.length === points.length && (
-          <path d={line(overlay.map((p) => p.cumulativeBurdenUser))} fill="none" stroke="#0F766E" strokeWidth={3} />
+          <path d={line(overlay.map((p) => p.cumulativeBurdenUser))} fill="none" stroke="#0D9488" strokeWidth={3} />
         )}
         <circle cx={x(a1)} cy={y(last.cumulativeBurdenUser)} r={4} fill="#DD6B20" />
       </svg>
       <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
         <span><span className="mr-1 inline-block h-0.5 w-4 bg-[#DD6B20] align-middle" />{baseLabel}</span>
-        {overlay && <span><span className="mr-1 inline-block h-0.5 w-4 bg-[#0F766E] align-middle" />{overlayLabel}</span>}
+        {overlay && <span><span className="mr-1 inline-block h-0.5 w-4 bg-[#0D9488] align-middle" />{overlayLabel}</span>}
         <span><span className="mr-1 inline-block h-0.5 w-4 border-t-2 border-dashed border-[#2B6CB0] align-middle" />อากาศตามเกณฑ์ WHO (5 µg/m³)</span>
         {band && <span><span className="mr-1 inline-block h-2 w-4 bg-orange-200 align-middle" />ช่วงความแปรปรวนระหว่างปี (ต่ำสุด–สูงสุดของค่าเฉลี่ยรายปีในพื้นที่ จากข้อมูลย้อนหลัง 3 ปี)</span>}
       </figcaption>

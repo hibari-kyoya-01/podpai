@@ -215,16 +215,13 @@ const INITIAL_STATE = {
  * หากไม่มีผลลัพธ์ ห้ามค้างอยู่หน้าผลลัพธ์
  */
 export function normalizeRestoredFlow(
-  state: Pick<PersistedAssessmentState, 'flowStep' | 'simulationResult' | 'skipHealthData' | 'location'>,
+  state: Pick<PersistedAssessmentState, 'flowStep' | 'simulationResult' | 'location'>,
 ): FlowStep {
-  const { flowStep, simulationResult, skipHealthData, location } = state;
-  if (flowStep === 'loading') {
-    return skipHealthData || !location ? 'landing' : 'form';
+  const { flowStep, simulationResult, location } = state;
+  // v1.2: หน้าฟอร์ม/จำลองปอด/การ์ด v1.0 ถูกถอดแล้ว → สถานะเก่าที่ค้างอยู่กลับไปทำแบบประเมิน 18 ข้อ
+  if (flowStep === 'loading' || flowStep === 'form' || flowStep === 'simulation' || flowStep === 'share') {
+    return location ? 'questions' : 'landing';
   }
-  if ((flowStep === 'simulation' || flowStep === 'share') && !simulationResult) {
-    return location && !skipHealthData ? 'form' : 'landing';
-  }
-  if (flowStep === 'form' && !location) return 'landing';
   if (flowStep === 'questions' && !location) return 'landing';
   if (flowStep === 'result_v11' && !simulationResult) return location ? 'questions' : 'landing';
   return flowStep;

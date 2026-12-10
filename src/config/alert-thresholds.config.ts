@@ -2,7 +2,7 @@
  * เกณฑ์แจ้งเตือน PM2.5 ผ่าน LINE (µg/m³)
  *
  * สถานะ: Draft (รอที่ปรึกษาทางการแพทย์/ระบาดวิทยาตรวจสอบ) — แยกเป็น config ตาม CLAUDE.md
- * ใช้ร่วมกันทั้ง frontend (LineConnectCTA) และ backend (supabase/functions/line-link)
+ * ใช้ร่วมกันทั้ง frontend (ResultV11) และ backend (supabase/functions/line-link)
  * เพื่อให้ค่าเริ่มต้น `alert_pm25_threshold` ผูกกับ `risk_level` ของผู้ใช้ตรงกันทุกฝั่ง
  */
 import type { RiskLevel } from './risk-levels.config.ts';

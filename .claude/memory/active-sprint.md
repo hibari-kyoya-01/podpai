@@ -1,7 +1,21 @@
-# Active Sprint — v1.1
+# Active Sprint — v1.2 (UX/UI redesign)
 
-> Branch: `feat/v1.1-scrollytelling` · ห้าม push ขึ้น `main` · อัปเดตไฟล์นี้ด้วย `/handover`
-> อัปเดตล่าสุด: 2026-12-09
+> Branch: `feat/v1.2-redesign` (แตกจาก v1.1 @ 2a81369) · ห้าม push ขึ้น `main` โดยตรง — merge ผ่าน PR · อัปเดตไฟล์นี้ด้วย `/handover`
+> อัปเดตล่าสุด: 2026-12-10
+
+## Phase 4 — v1.2 UX/UI redesign (UI อย่างเดียว ไม่แตะสูตร/engine/supabase) ✅ พร้อมรีวิว
+- [x] Tokens: ฟอนต์ Prompt ตัวเดียว, สี Oxygen Cobalt `#0057E7` (`brand-*` ใน `globals.css`), Mist Sky `#F0F7FF`, Eucalyptus `#0D9488` เฉพาะเส้นจำลองลดความเสี่ยง, พื้น `#FAFAF9`; สีระดับฝุ่น/ความเสี่ยง + เขียว LINE คงเดิม
+- [x] หน้าแรก: Editorial Hero + Atmospheric Mesh เปลี่ยนโทนตามค่าฝุ่นวันนี้, Floating Pill search + ปุ่มลัด กรุงเทพฯ/เชียงใหม่/ขอนแก่น/ภูเก็ต (เลือกเขต/อำเภอกลางเมืองเป็นจุดอ้างอิง), หน้าเดียวกันก่อน/หลัง hydrate
+- [x] Scrollytelling: ข้อความเกริ่นก่อนทุกบท (`LeadIn`), บท 1 เปรียบเทียบกับค่าเฉลี่ยประเทศ 25 / WHO 15 (`config/comparison.config.ts`) + ปุ่มเลื่อนลง
+- [x] แบบประเมิน: ทีละข้อแบบ wizard, ข้อความตอบกลับทุกตัวเลือก (`data/question-reactions.ts`), คำถามย่อยแตกแขนงข้อ 6 / 11–12 / 15 (`data/question-branching.ts`; ล้างคำตอบข้อลูกเมื่อข้อแม่ซ่อน) — ไม่เพิ่มคำถามนอก 18 ข้อ (ผู้ใช้ยืนยันแล้ว)
+- [x] ผลลัพธ์: Reveal 3 จังหวะ, น้องปอด SVG 4 อารมณ์ (`LungMascot.tsx`, เกณฑ์ใน `config/lung-mood.config.ts` [ENG-EST]), โปสเตอร์ 4:5 1080×1350 + สลับสกิน, Heatmap + Action Checklist + LINE
+- [x] ลบ UI v1.0 ที่เข้าถึงไม่ได้: LandingPage, HealthProfileForm, LungSimulationView, ResultCardGenerator (commit แยก); สถานะ localStorage เก่าของ v1.0 ถูกนำกลับไปหน้าคำถาม
+- [x] Perf: First Load JS หน้าแรก 207 → 177 kB (dynamic import แบบประเมิน/ผลลัพธ์), รายชื่อพื้นที่ 99 kB gz โหลดเมื่อเริ่มใช้ช่องค้นหาเท่านั้น
+- [x] เทสต์ 83 ข้อ (เพิ่ม `lung-mood.test.ts`) + tsc + build ผ่าน
+- [ ] โปสเตอร์ 4:5 ไม่อัปโหลดขึ้นเซิร์ฟเวอร์ (edge function `result-card` รับแค่ 1x1/9x16) — ถ้าต้องการ ต้องเพิ่ม ratio แบบ additive + deploy (ต้องผู้ใช้สั่ง)
+- [x] ลบไฟล์กำพร้า `LungVisual`, `LineConnectCTA`, `ResetAssessmentButton` + ถอด `lottie-react`; test เดิมที่อ้าง LineConnectCTA ย้ายไปตรวจ `ResultV11.tsx` (assertion เดิม)
+- [ ] ทดสอบมือถือจริง/LINE in-app browser/เน็ตช้า (Lighthouse), deploy Vercel หลัง merge
+- [x] ข้อความเตือนสติปรับเป็น "ปอดอาจต้องทำงานหนักเกินจำเป็น" (ผู้ใช้สั่งให้ซอฟต์ลง); ยังควรให้ที่ปรึกษาการแพทย์ตรวจก่อนปล่อยจริง
 
 ## Phase 1 — Hardening ✅ DONE (commit `a67d041`)
 - [x] Security audit: `line-webhook` X-Line-Signature HMAC-SHA256 บน raw body, `daily-line-notify` CRON_SECRET timingSafeEqual fail-closed (`tests/backend/line-security.test.ts`)

@@ -1,9 +1,15 @@
 'use client';
 
-import { ArrowLeft, Info, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowLeft, ArrowRight, Bike, Briefcase, Building2, Check, Clock, DoorClosed, Dumbbell, Fan, Flame, Footprints,
+  Gauge, Hammer, Home, Info, Loader2, MessageCircle, Shield, ShieldCheck, Sun, Timer, Users, type LucideIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CumulativeBurdenChart } from '@/components/CumulativeBurdenChart';
-import { QUESTION_GROUPS, type QuestionDef } from '@/data/questionnaire-v1.1';
+import { childrenToClear, isQuestionVisible } from '@/data/question-branching';
+import { CARD_REACTIONS } from '@/data/question-reactions';
+import { QUESTION_GROUPS, type QuestionDef, type QuestionGroup } from '@/data/questionnaire-v1.1';
 import {
   curveTo78,
   effMultiplier,
@@ -34,50 +40,96 @@ function RrBar({ label, rr, color }: { label: string; rr: RelativeRisk; color: s
   );
 }
 
-function QuestionCard({ q }: { q: QuestionDef }) {
+
+/** ไอคอนประจำข้อ (ใช้ซ้ำกับทุกตัวเลือกของข้อนั้น) */
+const ICONS: Record<string, LucideIcon> = {
+  outdoor_duration: Sun, primary_environment: Building2, commute_mode: Bike, commute_duration: Timer,
+  residence_enclosure: Home, workplace_type: Briefcase, close_window_high_pm: DoorClosed,
+  outdoor_exercise_freq: Dumbbell, exercise_type: Footprints, exercise_time: Clock, work_exertion: Hammer,
+  mask_type: ShieldCheck, mask_fit: Shield, air_purifier: Fan, check_aqi_habit: Gauge,
+  is_vulnerable: Users, indoor_sources: Flame,
+};
+
+type Step = { kind: 'age' } | { kind: 'q'; q: QuestionDef; group: QuestionGroup };
+
+/** หนึ่งข้อต่อหนึ่งหน้า: แถวตัวเลือกใหญ่ กดแล้วมีข้อความตอบกลับทันที */
+function QuestionStep({ q }: { q: QuestionDef }) {
   const { answers, updateAnswers, simToggles, setSimToggle } = useLungSimulatorStore();
+  const [lastPicked, setLastPicked] = useState<string | null>(null); // ใช้กับข้อเลือกได้หลายข้อ
   const value = answers[q.key];
+  const Icon = ICONS[q.key] ?? Info;
   const isOn = (v: string | boolean) =>
     q.multi ? (value as string[]).includes(v as string) : value === v;
   const pick = (v: string | boolean) => {
+    let patch: Record<string, unknown>;
     if (q.multi) {
       const cur = value as string[];
-      updateAnswers({ [q.key]: cur.includes(v as string) ? cur.filter((x) => x !== v) : [...cur, v] } as Partial<QuestionnaireAnswers>);
+      const adding = !cur.includes(v as string);
+      patch = { [q.key]: adding ? [...cur, v] : cur.filter((x) => x !== v) };
+      setLastPicked(adding ? String(v) : null);
     } else {
-      updateAnswers({ [q.key]: value === v ? null : v } as Partial<QuestionnaireAnswers>);
+      patch = { [q.key]: value === v ? null : v };
     }
+    // ข้อแม่เปลี่ยนจนข้อลูกถูกซ่อน → ล้างคำตอบข้อลูกเพื่อไม่ให้ค่าค้างไปกระทบผล
+    for (const k of childrenToClear({ ...answers, ...patch })) {
+      if (answers[k] !== null) patch[k] = null;
+    }
+    updateAnswers(patch as Partial<QuestionnaireAnswers>);
   };
-  const showFeedback = q.feedbackCopy && value !== null;
+  const reactionKey = q.multi ? lastPicked : value === null ? null : String(value);
+  const reaction = reactionKey ? CARD_REACTIONS[`${q.key}:${reactionKey}`] : undefined;
+  const reduce = useReducedMotion();
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <p className="font-medium text-slate-900"><span className="mr-1 text-teal-700">{q.no}.</span>{q.title}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {q.options.map((o) => (
-          <button
-            key={String(o.value)}
-            type="button"
-            aria-pressed={isOn(o.value)}
-            onClick={() => pick(o.value)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${isOn(o.value) ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-teal-600'}`}
-          >
-            {o.label}
-          </button>
-        ))}
+    <div>
+      <div role={q.multi ? 'group' : 'radiogroup'} aria-label={q.title} className="space-y-2.5">
+        {q.options.map((o) => {
+          const on = isOn(o.value);
+          return (
+            <button
+              key={String(o.value)}
+              type="button"
+              role={q.multi ? 'checkbox' : 'radio'}
+              aria-checked={on}
+              onClick={() => pick(o.value)}
+              className={`flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-3.5 py-3 text-left transition active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${on ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-200'}`}
+            >
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${on ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'}`}><Icon className="h-5 w-5" aria-hidden /></span>
+              <span className="flex-1 text-base font-medium leading-snug text-slate-900">{o.label}</span>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300'}`}>{on && <Check className="h-3.5 w-3.5" aria-hidden />}</span>
+            </button>
+          );
+        })}
       </div>
-      {showFeedback && (
+      <AnimatePresence initial={false} mode="wait">
+        {reaction && (
+          <motion.div
+            key={`${reactionKey}`}
+            role="status"
+            initial={reduce ? false : { opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-sm text-amber-950"
+          >
+            <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
+            <p>{reaction}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {q.feedbackCopy && value !== null && (
         <div className="mt-3 flex gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900" role="status">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{q.feedbackCopy}</p>
         </div>
       )}
       {q.toggleTo !== undefined && (
-        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-teal-800">
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-brand-800">
           <input
             type="checkbox"
             checked={Boolean(simToggles[q.key])}
             onChange={(e) => setSimToggle(q.key, e.target.checked)}
-            className="h-4 w-4 accent-teal-700"
+            className="h-4 w-4 accent-brand-700"
           />
           จำลอง: {q.toggleLabel}
         </label>
@@ -90,11 +142,27 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
   const { answers, updateAnswers, simToggles, exploreAir, location, runSimulation, errorMessage, isSubmitting, setFlowStep } =
     useLungSimulatorStore();
   const [saving, setSaving] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState(1);
+  const reduce = useReducedMotion();
+
+  // ลำดับหน้า: อายุ + ทุกข้อที่เงื่อนไขแตกแขนงเปิดอยู่ (ข้อย่อยโผล่ต่อจากข้อแม่เอง)
+  const steps = useMemo<Step[]>(() => {
+    const out: Step[] = [{ kind: 'age' }];
+    for (const g of QUESTION_GROUPS) for (const q of g.questions) {
+      if (isQuestionVisible(q.key, answers)) out.push({ kind: 'q', q, group: g });
+    }
+    return out;
+  }, [answers]);
+  const i = Math.min(index, steps.length - 1);
+  const step = steps[i];
+  const isLast = i === steps.length - 1;
+  const isFollowUp = step.kind === 'q' && !isQuestionVisible(step.q.key, {});
 
   const simAnswers = useMemo(() => {
     const next = { ...answers } as QuestionnaireAnswers;
     for (const g of QUESTION_GROUPS) for (const q of g.questions) {
-      if (q.toggleTo !== undefined && simToggles[q.key]) (next as unknown as Record<string, unknown>)[q.key] = q.toggleTo;
+      if (q.toggleTo !== undefined && simToggles[q.key] && isQuestionVisible(q.key, answers)) (next as unknown as Record<string, unknown>)[q.key] = q.toggleTo;
     }
     return next;
   }, [answers, simToggles]);
@@ -120,14 +188,29 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
     if (s.errorMessage) useLungSimulatorStore.setState({ errorMessage: s.errorMessage });
   };
 
+  const go = (to: number) => {
+    setDir(to >= i ? 1 : -1);
+    setIndex(to);
+    window.scrollTo(0, 0);
+  };
+  const next = () => (isLast ? void save() : go(i + 1));
+  const back = () => (i === 0 ? onBack() : go(i - 1));
+
   const panel = (
     <div className="space-y-4">
       <RrBar label="ความเสี่ยงสัมพัทธ์ ตามคำตอบของคุณ" rr={rr} color="#DD6B20" />
-      {anyToggle && <RrBar label="ถ้าปรับพฤติกรรมตามที่จำลอง" rr={rrSim} color="#0F766E" />}
+      {anyToggle && <RrBar label="ถ้าปรับพฤติกรรมตามที่จำลอง" rr={rrSim} color="#0D9488" />}
       <CumulativeBurdenChart points={base} overlay={anyToggle ? sim : undefined} baseLabel="ไลฟ์สไตล์ปัจจุบัน" />
       <p className="text-xs leading-relaxed text-slate-600">{MEDICAL_DISCLAIMER_V11_TH}</p>
     </div>
   );
+
+  const title = step.kind === 'age' ? 'อายุของคุณเท่าไหร่' : step.q.title;
+  const hint =
+    step.kind === 'age' ? 'ใช้คำนวณภาระฝุ่นสะสมจากอายุปัจจุบันถึง 78 ปี'
+    : step.q.multi ? 'เลือกได้หลายข้อ หรือไม่เลือกก็ได้'
+    : isFollowUp ? 'คำถามต่อเนื่องจากข้อที่แล้ว เลือกข้อที่ใกล้เคียงกับคุณที่สุด'
+    : 'เลือกข้อที่ใกล้เคียงกับคุณที่สุด';
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -135,41 +218,68 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden">
         <span className="text-xs text-slate-600">ความเสี่ยงสัมพัทธ์ (เทียบอากาศตามเกณฑ์ WHO)</span>
         <span className="text-lg font-bold tabular-nums text-orange-700">
-          {rr.mean.toFixed(2)}×{anyToggle && <span className="ml-2 text-teal-700">→ {rrSim.mean.toFixed(2)}×</span>}
+          {rr.mean.toFixed(2)}×{anyToggle && <span className="ml-2 text-[#0D9488]">→ {rrSim.mean.toFixed(2)}×</span>}
         </span>
       </div>
 
-      <div className="gap-8 px-4 py-6 lg:grid lg:grid-cols-[1fr_420px]">
-        <div className="space-y-6">
-          <button type="button" onClick={onBack} className="flex items-center gap-1 text-sm text-slate-600"><ArrowLeft className="h-4 w-4" />กลับไปดูข้อมูลพื้นที่</button>
-          <h1 className="text-2xl font-bold text-slate-900">ไลฟ์สไตล์ของคุณ · {location?.display_name}</h1>
-          <p className="text-sm text-slate-600">ตอบเท่าที่สะดวก ข้อที่ไม่ตอบจะใช้ค่ากลาง ๆ แทน ทุกคำตอบบันทึกไว้ในเครื่องนี้อัตโนมัติ</p>
+      <div className="gap-10 px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="mx-auto w-full max-w-xl">
+          <header className="flex items-start gap-3">
+            <button type="button" onClick={back} aria-label="ย้อนกลับ" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"><ArrowLeft className="h-5 w-5" /></button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-500">{step.kind === 'age' ? 'เริ่มต้น' : step.group.title}</p>
+              <p className="truncate text-lg font-medium text-slate-900">ไลฟ์สไตล์ของคุณ · {location?.display_name}</p>
+            </div>
+            {!isLast && <button type="button" onClick={next} className="shrink-0 py-2 text-sm text-slate-500 underline-offset-4 hover:underline">ข้าม</button>}
+          </header>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <label className="flex items-center gap-2 font-medium text-slate-900">
-              <span className="text-teal-700">1.</span> อายุของคุณ
-              <input type="number" inputMode="numeric" min={5} max={77} value={answers.age ?? ''} placeholder="30"
-                onChange={(e) => updateAnswers({ age: e.target.value === '' ? null : Number(e.target.value) })}
-                className="w-20 rounded-lg border border-slate-300 px-2 py-1" />
-              ปี
-            </label>
+          <div className="mt-6">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={i + 1}>
+              <div className="h-full rounded-full bg-brand-700 transition-[width] duration-300" style={{ width: `${((i + 1) / steps.length) * 100}%` }} />
+            </div>
+            <div className="mt-1.5 flex justify-between text-sm text-slate-500"><span>ข้อ {i + 1} จาก {steps.length}</span><span>{Math.round(((i + 1) / steps.length) * 100)}%</span></div>
           </div>
 
-          {QUESTION_GROUPS.map((g) => (
-            <section key={g.id} className="space-y-3">
-              <h2 className="text-lg font-semibold text-slate-800">{g.title}</h2>
-              {g.questions.map((q) => <QuestionCard key={q.key} q={q} />)}
-            </section>
-          ))}
+          <AnimatePresence mode="wait" initial={false} custom={dir}>
+            <motion.section
+              key={step.kind === 'age' ? 'age' : step.q.key}
+              custom={dir}
+              initial={reduce ? false : { opacity: 0, x: 32 * dir }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: -32 * dir }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="mt-7"
+            >
+              <p className="text-sm font-bold text-brand-700">ข้อ {String(i + 1).padStart(2, '0')}{isFollowUp && ' · ต่อเนื่อง'}</p>
+              <h1 className="mt-1 text-2xl font-bold leading-snug text-slate-900">{title}</h1>
+              <p className="mb-5 mt-1.5 text-sm text-slate-500">{hint}</p>
+              {step.kind === 'age' ? (
+                <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4">
+                  <input
+                    type="number" inputMode="numeric" min={5} max={77} value={answers.age ?? ''} placeholder="30"
+                    onChange={(e) => updateAnswers({ age: e.target.value === '' ? null : Number(e.target.value) })}
+                    className="w-full bg-transparent text-3xl font-bold tabular-nums text-slate-900 outline-none placeholder:text-slate-300"
+                    aria-label="อายุ (ปี)"
+                  />
+                  <span className="text-lg text-slate-500">ปี</span>
+                </label>
+              ) : (
+                <QuestionStep q={step.q} />
+              )}
+            </motion.section>
+          </AnimatePresence>
 
-          <div className="lg:hidden">{panel}</div>
+          {isLast && <div className="mt-6 lg:hidden">{panel}</div>}
+          {errorMessage && <p className="mt-4 text-sm text-red-700" role="alert">{errorMessage}</p>}
 
-          {errorMessage && <p className="text-sm text-red-700" role="alert">{errorMessage}</p>}
-          <button type="button" onClick={save} disabled={saving || isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-4 font-semibold text-white disabled:opacity-50">
-            {(saving || isSubmitting) && <Loader2 className="h-5 w-5 animate-spin" />}
-            บันทึกผลและรับการ์ดสรุป
-          </button>
+          <div className="mt-8 flex justify-end">
+            <button type="button" onClick={next} disabled={saving || isSubmitting}
+              className="flex min-h-14 items-center gap-2 rounded-2xl bg-brand-700 px-7 font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+              {(saving || isSubmitting) && <Loader2 className="h-5 w-5 animate-spin" />}
+              {isLast ? 'บันทึกผลและรับการ์ดสรุป' : <>ถัดไป <ArrowRight className="h-5 w-5" /></>}
+            </button>
+          </div>
+          <p className="mt-6 flex items-center justify-center gap-1.5 text-sm text-slate-500"><ShieldCheck className="h-4 w-4" aria-hidden />คำตอบเป็นทางเลือกและไม่ระบุตัวตน</p>
         </div>
 
         {/* Desktop: ตรึงกราฟ + RR ไว้ด้านข้าง */}
