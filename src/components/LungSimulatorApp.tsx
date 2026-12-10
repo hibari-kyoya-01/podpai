@@ -1,13 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import { HealthProfileForm } from '@/components/HealthProfileForm';
 import { ExploreExperience } from '@/components/ExploreExperience';
 import { QuestionsSimulator } from '@/components/QuestionsSimulator';
 import { ResultV11 } from '@/components/ResultV11';
 import { LoadingState } from '@/components/LoadingState';
-import { LungSimulationView } from '@/components/LungSimulationView';
-import { ResultCardGenerator } from '@/components/ResultCardGenerator';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 
 export function LungSimulatorApp() {
@@ -59,18 +56,11 @@ export function LungSimulatorApp() {
     );
   }
 
+  // loading = กำลังคำนวณ/บันทึก; simulation = ช่วงสั้นๆ ที่ store ตั้งไว้ก่อนสลับไปหน้าผลลัพธ์
   return (
     <main className="min-h-dvh bg-[#FAFAF9] flex justify-center">
       <div className="w-full max-w-[430px] min-h-dvh bg-[#FAFAF9] sm:border-x sm:border-slate-200/80">
-        {/*
-          ก่อนกู้คืนสถานะเสร็จ ให้แสดง LandingPage (SSR) ไปก่อนเพื่อให้เน็ตมือถือช้าเห็นเนื้อหาทันที
-          จากนั้นจะสลับไปขั้นตอนเดิมที่บันทึกไว้ใน localStorage อัตโนมัติ
-        */}
-        
-        {hasHydrated && flowStep === 'form' && <HealthProfileForm />}
-        {hasHydrated && flowStep === 'loading' && <LoadingState />}
-        {hasHydrated && flowStep === 'simulation' && <LungSimulationView />}
-        {hasHydrated && flowStep === 'share' && <ResultCardGenerator />}
+        {hasHydrated && (flowStep === 'loading' || flowStep === 'simulation') && <LoadingState />}
       </div>
     </main>
   );
