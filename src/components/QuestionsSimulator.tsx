@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowLeft, ArrowRight, Bike, Briefcase, Building2, Check, Clock, DoorClosed, Dumbbell, Fan, Flame, Footprints,
-  Gauge, Hammer, Home, Info, Loader2, MessageCircle, Shield, ShieldCheck, Sun, Timer, Users, type LucideIcon,
+  ArrowLeft, ArrowRight, Bike, BusFront, Briefcase, Building2, Car, Check, Clock, DoorClosed, Dumbbell, Fan, Flame, Footprints,
+  Gauge, Hammer, Home, Info, Loader2, MessageCircle, Shield, ShieldCheck, Sun, Timer, TrainFront, Users, type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CumulativeBurdenChart } from '@/components/CumulativeBurdenChart';
@@ -17,6 +17,7 @@ import {
   relativeRisk,
   vulnerabilityMultiplier,
 } from '@/lib/local-calculator';
+import { rrHeadline, rrPercentRange, RR_BASELINE_NOTE } from '@/lib/rr-format';
 import { clampAge, type RelativeRisk } from '@/lib/exposure-model';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
 import type { QuestionnaireAnswers } from '@/types/questionnaire';
@@ -27,21 +28,31 @@ function RrBar({ label, rr, color }: { label: string; rr: RelativeRisk; color: s
   const pct = (v: number) => `${Math.min(100, ((v - 1) / (max - 1)) * 100)}%`;
   return (
     <div>
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="text-slate-600">{label}</span>
-        <span className="text-xl font-bold tabular-nums" style={{ color }}>{rr.mean.toFixed(2)}×</span>
+      <div className="text-sm">
+        <span className="block text-slate-600">{label}</span>
+        <span className="block text-xl font-bold tabular-nums" style={{ color }}>{rrHeadline(rr.mean)}</span>
       </div>
       <div className="relative mt-1 h-2.5 rounded-full bg-slate-100">
         <div className="absolute h-full rounded-full opacity-30" style={{ left: pct(rr.lower), right: `calc(100% - ${pct(rr.upper)})`, background: color }} />
         <div className="absolute -top-0.5 h-3.5 w-1 rounded" style={{ left: pct(rr.mean), background: color }} />
       </div>
-      <p className="mt-0.5 text-[11px] text-slate-500">ช่วงความเชื่อมั่น {rr.lower.toFixed(2)}–{rr.upper.toFixed(2)} · ฝุ่นที่หายใจจริงโดยประมาณ {rr.effectivePm25} µg/m³</p>
+      <p className="mt-0.5 text-[11px] text-slate-500">ช่วงค่าประมาณที่เป็นไปได้ {rr.lower.toFixed(2)}–{rr.upper.toFixed(2)} เท่า ({rrPercentRange(rr.lower, rr.upper)}) · ฝุ่นที่หายใจจริงโดยประมาณ {rr.effectivePm25} µg/m³</p>
     </div>
   );
 }
 
 
 /** ไอคอนประจำข้อ (ใช้ซ้ำกับทุกตัวเลือกของข้อนั้น) */
+/** ไอคอนรายตัวเลือก (ใช้เมื่อแต่ละตัวเลือกควรต่างกัน เช่น ยานพาหนะ) ถ้าไม่มีจะใช้ไอคอนของคำถาม */
+const OPTION_ICONS: Record<string, LucideIcon> = {
+  'commute_mode:wfh': Home,
+  'commute_mode:car_closed_ac': Car,
+  'commute_mode:bts_mrt': TrainFront,
+  'commute_mode:bus_songthaew': BusFront,
+  'commute_mode:motorcycle': Bike,
+  'commute_mode:walk_bike': Footprints,
+};
+
 const ICONS: Record<string, LucideIcon> = {
   outdoor_duration: Sun, primary_environment: Building2, commute_mode: Bike, commute_duration: Timer,
   residence_enclosure: Home, workplace_type: Briefcase, close_window_high_pm: DoorClosed,
@@ -85,6 +96,7 @@ function QuestionStep({ q }: { q: QuestionDef }) {
       <div role={q.multi ? 'group' : 'radiogroup'} aria-label={q.title} className="space-y-2.5">
         {q.options.map((o) => {
           const on = isOn(o.value);
+          const OptIcon = OPTION_ICONS[`${q.key}:${String(o.value)}`] ?? Icon;
           return (
             <button
               key={String(o.value)}
@@ -94,7 +106,7 @@ function QuestionStep({ q }: { q: QuestionDef }) {
               onClick={() => pick(o.value)}
               className={`flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-3.5 py-3 text-left transition active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${on ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-200'}`}
             >
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${on ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'}`}><Icon className="h-5 w-5" aria-hidden /></span>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${on ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'}`}><OptIcon className="h-5 w-5" aria-hidden /></span>
               <span className="flex-1 text-base font-medium leading-snug text-slate-900">{o.label}</span>
               <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300'}`}>{on && <Check className="h-3.5 w-3.5" aria-hidden />}</span>
             </button>
@@ -198,9 +210,10 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
 
   const panel = (
     <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-slate-600">{RR_BASELINE_NOTE} · ค่าสูงกว่า 1.00 เท่า หมายถึงมีแนวโน้มเสี่ยงสูงกว่า</p>
       <RrBar label="ความเสี่ยงสัมพัทธ์ ตามคำตอบของคุณ" rr={rr} color="#DD6B20" />
       {anyToggle && <RrBar label="ถ้าปรับพฤติกรรมตามที่จำลอง" rr={rrSim} color="#0D9488" />}
-      <CumulativeBurdenChart points={base} overlay={anyToggle ? sim : undefined} baseLabel="ไลฟ์สไตล์ปัจจุบัน" />
+      <CumulativeBurdenChart points={base} overlay={anyToggle ? sim : undefined} baseLabel="ไลฟ์สไตล์ปัจจุบัน" userAge={age} />
       <p className="text-xs leading-relaxed text-slate-600">{MEDICAL_DISCLAIMER_V11_TH}</p>
     </div>
   );
@@ -216,9 +229,10 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
     <div className="mx-auto w-full max-w-6xl">
       {/* Mobile: แถบ RR ลอยด้านบน */}
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden">
-        <span className="text-xs text-slate-600">ความเสี่ยงสัมพัทธ์ (เทียบอากาศตามเกณฑ์ WHO)</span>
-        <span className="text-lg font-bold tabular-nums text-orange-700">
-          {rr.mean.toFixed(2)}×{anyToggle && <span className="ml-2 text-[#0D9488]">→ {rrSim.mean.toFixed(2)}×</span>}
+        <span className="text-xs leading-snug text-slate-600">ความเสี่ยงสัมพัทธ์<br />เทียบอากาศสะอาดตามเกณฑ์ WHO</span>
+        <span className="text-right text-base font-bold leading-tight tabular-nums text-orange-700">
+          {rrHeadline(rr.mean)}
+          {anyToggle && <span className="block text-sm text-[#0D9488]">ถ้าปรับ → {rrHeadline(rrSim.mean)}</span>}
         </span>
       </div>
 
