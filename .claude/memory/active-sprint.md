@@ -1,9 +1,9 @@
-# Active Sprint — v1.2 (UX/UI redesign)
+# Active Sprint — v1.2 ปิดจ็อบแล้ว (UX/UI redesign)
 
-> Branch: `feat/v1.2-redesign` (แตกจาก v1.1 @ 2a81369) · ห้าม push ขึ้น `main` โดยตรง — merge ผ่าน PR · อัปเดตไฟล์นี้ด้วย `/handover`
+> **สถานะ: v1.2 ปิดจ็อบ 2026-12-10** — merge เข้า `main` ครบ (PR redesign + PR #6 `fix-v1.2-polish`: LINE modal portal/scroll lock, ลบไอคอน Sparkles) · ลบ branch `feat/v1.1-scrollytelling`, `feat/v1.2-redesign`, `fix-v1.2-polish` ทั้ง local/remote แล้ว · ทำงานต่อให้แตก branch ใหม่จาก `main` · ห้าม push ขึ้น `main` โดยตรง
 > อัปเดตล่าสุด: 2026-12-10
 
-## Phase 4 — v1.2 UX/UI redesign (UI อย่างเดียว ไม่แตะสูตร/engine/supabase) ✅ พร้อมรีวิว
+## Phase 4 — v1.2 UX/UI redesign (UI อย่างเดียว ไม่แตะสูตร/engine/supabase) ✅ เสร็จ/merge แล้ว
 - [x] Tokens: ฟอนต์ Prompt ตัวเดียว, สี Oxygen Cobalt `#0057E7` (`brand-*` ใน `globals.css`), Mist Sky `#F0F7FF`, Eucalyptus `#0D9488` เฉพาะเส้นจำลองลดความเสี่ยง, พื้น `#FAFAF9`; สีระดับฝุ่น/ความเสี่ยง + เขียว LINE คงเดิม
 - [x] หน้าแรก: Editorial Hero + Atmospheric Mesh เปลี่ยนโทนตามค่าฝุ่นวันนี้, Floating Pill search + ปุ่มลัด กรุงเทพฯ/เชียงใหม่/ขอนแก่น/ภูเก็ต (เลือกเขต/อำเภอกลางเมืองเป็นจุดอ้างอิง), หน้าเดียวกันก่อน/หลัง hydrate
 - [x] Scrollytelling: ข้อความเกริ่นก่อนทุกบท (`LeadIn`), บท 1 เปรียบเทียบกับค่าเฉลี่ยประเทศ 25 / WHO 15 (`config/comparison.config.ts`) + ปุ่มเลื่อนลง
@@ -54,3 +54,8 @@
 - Air4Thai: ยังไม่ตรวจเงื่อนไขเชิงพาณิชย์
 - ยังไม่มีที่ปรึกษาการแพทย์
 - Dev server เคยรันที่พอร์ต 3123–3126 ระหว่างทดสอบ
+
+## ค้างหลังปิด v1.2
+- [ ] ทดสอบบนมือถือจริง/LINE in-app browser/เน็ตช้า (โดยเฉพาะ iPhone Safari กับการล็อกเลื่อนตอนเปิด LINE modal และดาวน์โหลด/แชร์โปสเตอร์)
+- [ ] ให้ที่ปรึกษาการแพทย์ตรวจข้อความเตือนสติและคำเปรียบเทียบ
+- [ ] โฟลเดอร์ว่าง `Downloads\podpai-v1.2` ลบไม่ได้ (ถูกโปรเซสล็อก) — ลบเองหลังรีสตาร์ตแอป
