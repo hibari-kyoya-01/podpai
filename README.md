@@ -1,145 +1,117 @@
 # ปอดภัย (Podpai — Lung Simulator)
 
-เว็บแอปพลิเคชันสร้างความตระหนักรู้เรื่องฝุ่น **PM2.5** สำหรับคนไทยทั่วประเทศ (Mobile-first) ผู้ใช้สามารถกรอกข้อมูลสุขภาพและพฤติกรรมแบบไม่บังคับ (Anonymized, ไม่ต้องล็อกอิน) เลือกพิกัดพื้นที่หรือจังหวัด/เขต ระบบจะดึงค่าฝุ่น PM2.5 ย้อนหลัง 2–3 ปี และพยากรณ์ล่วงหน้า 3 วันจาก Open-Meteo (พร้อม Air4Thai fallback) มาคำนวณแนวโน้มความเสี่ยง แสดงผลเป็นภาพปอดจำลองแบบโต้ตอบ สร้างการ์ดผลลัพธ์สำหรับแชร์ (IG Feed 1:1 / IG Story 9:16) และเชื่อมต่อ **LINE OA** เพื่อรับแจ้งเตือนรายวันเวลา 07:00 น.
+เว็บแอปสร้างความตระหนักรู้เรื่องฝุ่น **PM2.5** สำหรับคนไทยทั่วประเทศ (mobile-first, ไม่ต้องล็อกอิน)
 
-> **หมายเหตุสำคัญ:** ผลลัพธ์ทั้งหมด (คะแนนความเปราะบาง, อายุปอดจำลอง และจำนวนบุหรี่เทียบเท่า) เป็น **"ค่าประมาณเชิงเปรียบเทียบ"** เพื่อสร้างความตระหนักรู้เท่านั้น ไม่ใช่การวินิจฉัยหรือข้อเท็จจริงทางการแพทย์
+เว็บจริง: **https://podpai.vercel.app**
 
----
+ผู้ใช้เริ่มจากหน้าเปิดเรื่องที่เทียบขนาดเส้นผม ละอองเกสร และฝุ่น PM2.5 จากนั้นค้นหาพื้นที่ (ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ หรือ GPS) ดูค่าฝุ่นจริงและปูมฝุ่น 365 วัน ตอบแบบประเมินไลฟ์สไตล์สั้นๆ (ข้อมูลสุขภาพไม่บังคับ) แล้วได้แนวโน้มความเสี่ยงสัมพัทธ์ เช่น "สูงขึ้น +10% (1.10 เท่า)" เทียบอากาศสะอาดตามเกณฑ์ WHO, กราฟฝุ่นสะสมถึงอายุ 78 ปี, โปสเตอร์ 4:5 สำหรับแชร์ และรับแจ้งเตือนรายวันผ่าน **LINE OA**
 
-## Data Flow หลัก (อ้างอิง CLAUDE.md)
+> **หมายเหตุสำคัญ:** ผลลัพธ์ทั้งหมดเป็น **"ค่าประมาณเชิงเปรียบเทียบ"** เพื่อสร้างความตระหนักรู้เท่านั้น ไม่ใช่การวินิจฉัยหรือข้อเท็จจริงทางการแพทย์
 
-1. Client ขอ location (GPS หรือค้นหาตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์) → Backend validate ว่าอยู่ในไทย
-2. Backend เช็ค `air_quality_cache` → ถ้าไม่มี/หมดอายุ ดึง Open-Meteo (fallback Air4Thai)
-3. รวม health_profile (optional) + ค่าฝุ่น → Risk Calc Engine (pure function, config แยกไฟล์) → บันทึก `risk_results`
-4. Client แสดงปอดจำลอง → สร้าง Result Card → เก็บใน Supabase Storage
-5. ผู้ใช้แอด LINE OA (ปุ่ม/QR `https://line.me/R/ti/p/@xxxx`) แล้วส่งรหัส `LINK:XXXXXXXX` → webhook (ตรวจ `X-Line-Signature`) จับคู่ → `line_links`
-6. Cron 07:00 น. (ต้องมี `Authorization: Bearer CRON_SECRET`) อ่าน `line_links` + `locations` → ส่ง LINE push เมื่อค่าฝุ่นเกิน `alert_pm25_threshold`
+**AI หรือนักพัฒนาที่มารับช่วงต่อ: อ่าน [`AGENTS.md`](AGENTS.md) (หรือ [`CLAUDE.md`](CLAUDE.md) ซึ่งเนื้อหาเหมือนกัน) ก่อนแก้โค้ดทุกครั้ง** ในไฟล์มีโครงสร้างไฟล์ ดีไซน์ และกฎเหล็กของโปรเจกต์
 
 ---
 
-## สถาปัตยกรรมและ Tech Stack
+## Tech Stack
 
-- **Frontend:** Next.js (App Router, React 19) + Tailwind CSS v4 + Framer Motion + Zustand
-- **Lung Visual:** Multi-layered 2D SVG + Framer Motion (รองรับ Lazy-loaded `lottie-react`)
-- **Card Generation:** `html-to-image` + Supabase Storage (`result-cards` bucket พร้อมชื่อไฟล์แบบสุ่ม)
-- **Backend / Database:** Supabase PostgreSQL (เปิด RLS ทุกตาราง) + Edge Functions (Deno) + `pg_cron` / `pg_net`
-- **Air Quality Data:** Open-Meteo Historical/Archive & Forecast (`forecast_days=3`) + Air4Thai (Realtime Fallback)
-- **LINE Integration:** LINE Messaging API (Webhook + Daily Flex Message + Hybrid Q&A + Red-flag Emergency 1669)
-- **Validation:** Zod
+- **Frontend:** Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + Framer Motion + Zustand
+- **กราฟ:** SVG เขียนเอง (ไม่ได้ใช้ไลบรารีกราฟ เพื่อให้หน้าแรกโหลดเบา)
+- **โปสเตอร์ / QR:** `html-to-image`, `qrcode.react` · ไอคอน `lucide-react`
+- **Backend:** Supabase (Postgres + RLS ทุกตาราง, Edge Functions Deno 8 ตัว, Storage, `pg_cron`/`pg_net`) · Zod
+- **ข้อมูลฝุ่น:** Open-Meteo (หลัก) + Air4Thai (fallback)
+- **LINE:** LINE Messaging API (webhook + แจ้งเตือนรายวัน)
+- **Hosting:** Vercel (deploy อัตโนมัติเมื่อ merge เข้า `main`)
 
 ---
 
-## โครงสร้างโฟลเดอร์สำคัญ
+## โครงสร้างโฟลเดอร์
 
 ```text
+├── AGENTS.md / CLAUDE.md     # คู่มือสำหรับ AI/นักพัฒนา (เนื้อหาเหมือนกัน)
 ├── src/
-│   ├── app/                  # Next.js App Router (layout, globals, page)
-│   ├── components/           # UI Components (LandingPage, HealthProfileForm, LungSimulationView, ResultCardGenerator, LineConnectCTA)
-│   ├── config/               # Config สูตรคำนวณ (risk-weights), ชุดสี 4 ระดับ (risk-levels), เกณฑ์แจ้งเตือน LINE (alert-thresholds)
-│   ├── lib/                  # Typed API client, local calculator, LINE OA helpers, Thai location search
-│   └── store/                # Zustand store + Auto-save ลง localStorage (หมดอายุ 24 ชม., ล้างได้ด้วยปุ่ม Reset)
+│   ├── app/                  # layout (ฟอนต์ Prompt), globals.css, page
+│   ├── components/           # LungSimulatorApp (คุมลำดับหน้า), IntroStory, ExploreExperience,
+│   │                         # LocationCombobox, QuestionsSimulator (แบบประเมิน), ResultV11 (ผลลัพธ์ + โปสเตอร์),
+│   │                         # CumulativeBurdenChart, Pm25CalendarHeatmap, LungMascot, MedicalDisclaimer
+│   ├── config/               # ค่าสูตร / weights / ระดับความเสี่ยง / เกณฑ์แจ้งเตือน (draft รอผู้เชี่ยวชาญตรวจ)
+│   ├── data/                 # คำถามแบบประเมิน, ข้อความตอบกลับ, ข้อมูลจังหวัด
+│   ├── lib/                  # local-calculator (สูตรฝั่ง client), exposure-model, rr-format, api-client, LINE, ค้นหาพื้นที่
+│   ├── store/                # Zustand store + auto-save ลง localStorage (หมดอายุ 24 ชม.)
+│   └── types/
 ├── public/data/              # thai-locations.json (77 จังหวัด / 928 อำเภอ / 7,426 ตำบล + รหัสไปรษณีย์ + พิกัด)
-├── scripts/                  # build-thai-locations.mjs (สร้าง thai-locations.json จาก CSV ต้นฉบับ MIT)
-├── supabase/
-│   ├── config.toml           # การตั้งค่า Supabase CLI และ verify_jwt ของแต่ละฟังก์ชัน
-│   └── functions/            # Edge Functions ทั้ง 8 ตัว และ _shared modules
+├── scripts/                  # build-thai-locations.mjs
+├── supabase/functions/       # Edge Functions 8 ตัว + _shared (risk-engine.ts, validation, LINE crypto ฯลฯ)
 ├── tests/
-│   ├── backend/              # Unit, Contract, Edge-case และ Security Audit tests
-│   └── e2e/                  # Live End-to-End Integration test
-└── docs/
-    ├── design/               # สเปกสูตรคำนวณ (risk-model-spec.md) และ UI References
-    └── outputs/              # schema.sql, api-spec.md, env-vars.md, deploy-checklist.md
+│   ├── backend/              # unit, contract (risk-engine ≡ local-calculator), security, ค้นหาพื้นที่, รูปแบบ RR
+│   └── e2e/                  # live E2E และสคริปต์จำลองการแตะบนจอ 375px
+└── docs/                     # schema.sql, api-spec.md, env-vars.md, deploy-checklist.md, สเปกสูตร
 ```
 
 ---
 
-## ฟีเจอร์ด้าน UX ที่สำคัญ
+## ติดตั้งและรันบนเครื่อง
 
-- **Auto-Save State:** ข้อมูลที่กรอก ขั้นตอนปัจจุบัน พิกัด `session_id` และรหัส `LINK:` ถูกบันทึกลง `localStorage` (key `podpai_assessment_state`) ทุกครั้งที่เปลี่ยน กด F5 แล้วกลับมาที่ขั้นตอนเดิม ข้อมูลหมดอายุอัตโนมัติใน 24 ชม. และมีปุ่ม **"เริ่มทำแบบประเมินใหม่ (Reset)"** ล้างได้ทันที
-- **แอดไลน์ปอดภัย (LINE OA):** ปุ่มบนหน้าแรกและหน้าผลลัพธ์ใช้ลิงก์ `https://line.me/R/ti/p/${NEXT_PUBLIC_LINE_BOT_ID}` พร้อม QR Code ที่สร้างบนหน้าเว็บ (ผู้ใช้คอมพิวเตอร์สแกนด้วยมือถือได้ ไม่ต้องล็อกอิน LINE บนเว็บ)
-- **ค้นหาพื้นที่ทั่วไทย:** Searchable Location Combobox ค้นหาตำบล/แขวง อำเภอ/เขต จังหวัด หรือรหัสไปรษณีย์แบบเรียลไทม์ (โหลด JSON แบบ lazy ~100KB gzip) ใช้คู่กับปุ่ม GPS
-- **เกณฑ์แจ้งเตือนอัตโนมัติ:** `alert_pm25_threshold` เริ่มต้นผูกกับ `risk_level` (low/moderate → 37.5, high/critical → 25 µg/m³) ผ่าน `src/config/alert-thresholds.config.ts` ใช้ร่วมกันทั้ง frontend และ backend
+ต้องมี Node.js 20 ขึ้นไป (บน Windows PowerShell ให้ใช้ `npm.cmd` / `npx.cmd`)
 
----
-
-## ข้อจำกัดที่ต้องยึดทุกขั้น (จาก CLAUDE.md)
-
-- ห้ามใช้คำว่า "วินิจฉัย" หรือ "แม่นยำ 100%" กับผลลัพธ์ ใช้ "ค่าประมาณ" / "แนวโน้มความเสี่ยง"
-- บุหรี่เทียบเท่า / อายุปอดจำลอง เป็นค่าประมาณเชิงเปรียบเทียบ ไม่ใช่ข้อเท็จจริงทางการแพทย์ (มี comment กำกับในโค้ด)
-- ข้อมูลสุขภาพเป็น optional เสมอ และห้าม log ข้อมูลสุขภาพเป็น plain text
-- สูตร/weights อยู่ใน config แยก (`src/config/`) ถือเป็น **draft รอที่ปรึกษาทางการแพทย์ตรวจ**
-- Medical disclaimer ต้องแสดงในทุกหน้าที่มีผลลัพธ์
-- ยังไม่ได้ตรวจเงื่อนไขการใช้ Air4Thai เชิงพาณิชย์ ห้ามสมมติว่าใช้ได้ฟรีไม่จำกัด
-- สูตรฝั่ง backend (`supabase/functions/_shared/risk-engine.ts`) และ frontend (`src/lib/local-calculator.ts`) ต้องให้ผลตรงกัน 100% (บังคับด้วย `tests/backend/risk-contract.test.ts`)
-
-### สิ่งที่ยังไม่ตัดสินใจ
-- ยังไม่มีที่ปรึกษาทางการแพทย์/ระบาดวิทยาตรวจสูตรคำนวณ
-- ยังไม่ได้ตรวจสิทธิ์การใช้ข้อมูล Air4Thai เชิงพาณิชย์
-- ยังไม่ตัดสินใจโมเดลธุรกิจ/ผู้จ่ายเงินจริง
-
----
-
-## คู่มือการติดตั้งและรันโปรเจกต์สำหรับนักพัฒนา
-
-### 1. ติดตั้ง Dependencies
+### 1. ติดตั้ง dependencies
 ```bash
 npm install
 ```
 
-### 2. ตั้งค่า Environment Variables
-คัดลอกไฟล์ `.env.example` เป็น `.env.local` และใส่ค่าจริงของโปรเจกต์ Supabase และ LINE OA:
+### 2. ตั้งค่า environment variables (ไม่บังคับ)
 ```bash
 cp .env.example .env.local
 ```
-ดูรายละเอียดตัวแปรทั้งหมด (ทั้งฝั่ง Frontend และ Supabase Secrets) ได้ที่ [docs/outputs/env-vars.md](docs/outputs/env-vars.md)
+ใส่ค่า Supabase และ LINE OA ดูรายละเอียดทุกตัวแปรที่ [docs/outputs/env-vars.md](docs/outputs/env-vars.md) ถ้าไม่ตั้ง `NEXT_PUBLIC_SUPABASE_URL` แอปจะทำงานในโหมด Preview ด้วยข้อมูลจำลองบนเครื่อง ห้าม commit `.env.local`
 
-### 3. เชื่อมต่อ Supabase และ Deploy Backend
-```bash
-# ล็อกอินและเชื่อมโปรเจกต์ Supabase
-npx supabase login
-npx supabase link --project-ref <your-project-ref>
-
-# รัน Database Schema (หรือนำไปวางรันใน SQL Editor ของ Supabase)
-npx supabase db query --remote -f docs/outputs/schema.sql
-
-# ตั้งค่า Secrets สำหรับ Edge Functions
-npx supabase secrets set \
-  LINE_OA_BASIC_ID="@your_oa" \
-  LINE_CHANNEL_SECRET="..." \
-  LINE_CHANNEL_ACCESS_TOKEN="..." \
-  LINE_ID_ENCRYPTION_KEY="..." \
-  LINE_ID_HASH_SALT="..." \
-  CRON_SECRET="..."
-
-# Deploy Edge Functions ทั้ง 8 ตัว
-npx supabase functions deploy
-```
-
-### 4. รันเซิร์ฟเวอร์พัฒนา (Local Development)
+### 3. รัน dev server
 ```bash
 npm run dev
 ```
-เปิดเบราว์เซอร์ที่ `http://localhost:3000` (หากยังไม่ได้ตั้งค่า `NEXT_PUBLIC_SUPABASE_URL` ระบบจะทำงานในโหมด Preview บนอุปกรณ์โดยอัตโนมัติ)
+เปิด http://localhost:3000
 
-### 5. การรันชุดทดสอบ (Testing & Build)
+---
+
+## ตรวจคุณภาพโค้ด (ต้องผ่านทั้งหมดก่อนเปิด PR)
+
 ```bash
-# รัน Unit, Contract, Edge-case, Security Audit และ Location search tests
-npm run test:backend
+npm test                  # = npm run test:backend : unit + contract + security tests (ตอนนี้ 88 ข้อ)
+npx tsc --noEmit          # ตรวจ TypeScript
+npm run build             # production build และดู First Load JS ของหน้า / (ควรอยู่ราว 177–178 kB)
+```
 
-# สร้างไฟล์ข้อมูลพื้นที่ใหม่ (เมื่ออัปเดตต้นฉบับ)
-curl -L -o thai-geo.csv https://raw.githubusercontent.com/spicydog/thailand-province-district-subdistrict-zipcode-latitude-longitude/master/output.csv
-node scripts/build-thai-locations.mjs thai-geo.csv
-
-# รัน Live E2E Integration test (ต้องตั้งค่า .env.local ก่อน)
-npm run test:e2e
-
-# ตรวจสอบ TypeScript และ Build production
-npx tsc --noEmit
-npm run build
+ทดสอบเพิ่มเติม (ไม่บังคับ):
+```bash
+npm run test:e2e                                               # live E2E (ต้องตั้ง .env.local)
+BASE_URL=http://localhost:3000 node tests/e2e/mobile-search-tap.mjs   # จำลองการแตะบนจอ 375px (ต้องติดตั้ง playwright เอง)
 ```
 
 ---
 
-## ข้อมูลอ้างอิงและสัญญาอนุญาต
+## Backend (Supabase) — ทำเฉพาะเมื่อเจ้าของโปรเจกต์สั่ง
 
+```bash
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase db query --remote -f docs/outputs/schema.sql     # schema (migration ต้อง additive เท่านั้น)
+npx supabase secrets set LINE_OA_BASIC_ID="@your_oa" LINE_CHANNEL_SECRET="..." LINE_CHANNEL_ACCESS_TOKEN="..." \
+  LINE_ID_ENCRYPTION_KEY="..." LINE_ID_HASH_SALT="..." CRON_SECRET="..."
+npx supabase functions deploy
+```
+ขั้นตอนเต็มอยู่ที่ [docs/outputs/deploy-checklist.md](docs/outputs/deploy-checklist.md)
+
+อัปเดตข้อมูลพื้นที่จากต้นฉบับ:
+```bash
+curl -L -o thai-geo.csv https://raw.githubusercontent.com/spicydog/thailand-province-district-subdistrict-zipcode-latitude-longitude/master/output.csv
+node scripts/build-thai-locations.mjs thai-geo.csv
+```
+
+---
+
+## สิ่งที่ยังไม่ตัดสินใจ
+- ยังไม่มีที่ปรึกษาทางการแพทย์/ระบาดวิทยาตรวจสูตรคำนวณ (ค่าใน `src/config/` เป็น draft)
+- ยังไม่ได้ตรวจสิทธิ์การใช้ข้อมูล Air4Thai เชิงพาณิชย์
+- ยังไม่ตัดสินใจโมเดลธุรกิจ
+
+## ข้อมูลอ้างอิงและสัญญาอนุญาต
 - ข้อมูลตำบล/อำเภอ/จังหวัด รหัสไปรษณีย์ และพิกัด: [spicydog/thailand-province-district-subdistrict-zipcode-latitude-longitude](https://github.com/spicydog/thailand-province-district-subdistrict-zipcode-latitude-longitude) (MIT, ดู `public/data/thai-locations.LICENSE.txt`) — พิกัดตำบลที่ขาดในต้นฉบับ (137 รายการ) ใช้ค่าเฉลี่ยของอำเภอแทน
