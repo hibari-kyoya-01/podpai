@@ -199,7 +199,7 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
   const panel = (
     <div className="space-y-4">
       <RrBar label="ความเสี่ยงสัมพัทธ์ ตามคำตอบของคุณ" rr={rr} color="#DD6B20" />
-      {anyToggle && <RrBar label="ถ้าปรับพฤติกรรมตามที่จำลอง" rr={rrSim} color="#4F33D6" />}
+      {anyToggle && <RrBar label="ถ้าปรับพฤติกรรมตามที่จำลอง" rr={rrSim} color="#0D9488" />}
       <CumulativeBurdenChart points={base} overlay={anyToggle ? sim : undefined} baseLabel="ไลฟ์สไตล์ปัจจุบัน" />
       <p className="text-xs leading-relaxed text-slate-600">{MEDICAL_DISCLAIMER_V11_TH}</p>
     </div>
@@ -218,7 +218,7 @@ export function QuestionsSimulator({ onBack }: { onBack: () => void }) {
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden">
         <span className="text-xs text-slate-600">ความเสี่ยงสัมพัทธ์ (เทียบอากาศตามเกณฑ์ WHO)</span>
         <span className="text-lg font-bold tabular-nums text-orange-700">
-          {rr.mean.toFixed(2)}×{anyToggle && <span className="ml-2 text-brand-700">→ {rrSim.mean.toFixed(2)}×</span>}
+          {rr.mean.toFixed(2)}×{anyToggle && <span className="ml-2 text-[#0D9488]">→ {rrSim.mean.toFixed(2)}×</span>}
         </span>
       </div>
 

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#4F33D6',
+  themeColor: '#0057E7',
 };
 
 export default function RootLayout({
@@ -31,7 +31,7 @@ export default function RootLayout({
       lang="th"
       className={prompt.variable}
     >
-      <body className="min-h-dvh bg-[#F7F6FB] text-slate-900">
+      <body className="min-h-dvh bg-[#FAFAF9] text-slate-900">
         {children}
       </body>
     </html>

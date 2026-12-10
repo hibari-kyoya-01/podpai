@@ -26,16 +26,16 @@ export function LoadingState() {
       <motion.div
         animate={{ scale: [1, 1.06, 1], opacity: [0.85, 1, 0.85] }}
         transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-        className="w-24 h-24 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mb-6 shadow-xs"
+        className="w-24 h-24 rounded-full bg-brand-50 border border-brand-200 flex items-center justify-center mb-6 shadow-xs"
       >
-        <Loader2 className="w-9 h-9 text-[#4F33D6] animate-spin" />
+        <Loader2 className="w-9 h-9 text-[#0057E7] animate-spin" />
       </motion.div>
 
       <h2 className="text-lg font-bold text-slate-900">
         กำลังวิเคราะห์อากาศในพื้นที่ของคุณ
       </h2>
       {location && (
-        <p className="text-xs font-medium text-[#4F33D6] mt-1">
+        <p className="text-xs font-medium text-[#0057E7] mt-1">
           {location.display_name}
         </p>
       )}
@@ -53,7 +53,7 @@ export function LoadingState() {
               {isDone ? (
                 <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
               ) : isCurrent ? (
-                <Loader2 className="w-4 h-4 text-[#4F33D6] animate-spin shrink-0" />
+                <Loader2 className="w-4 h-4 text-[#0057E7] animate-spin shrink-0" />
               ) : (
                 <span className="w-4 h-4 rounded-full border border-slate-300 shrink-0" />
               )}

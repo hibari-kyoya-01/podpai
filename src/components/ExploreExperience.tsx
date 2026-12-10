@@ -105,6 +105,39 @@ function LeadIn({ id, title, children }: { id: string; title: string; children: 
   );
 }
 
+type MeshLevel = 'idle' | 'good' | 'fair' | 'mid' | 'high';
+function meshLevel(v: number): MeshLevel {
+  if (!(v > 0)) return 'idle';
+  if (v <= WHO_DAILY_GUIDELINE) return 'good';
+  if (v <= 25) return 'fair';
+  if (v <= THAI_DAILY_STANDARD) return 'mid';
+  return 'high';
+}
+/** โทนสีจางๆ ของฉากหลังตามสภาพอากาศ (ตกลงสี 3 จุดต่อโทน) — ครอสเฟดเมื่อโทนเปลี่ยน */
+const MESH: Record<MeshLevel, [string, string, string]> = {
+  idle: ['#BBD7FF', '#C9F1E6', '#E3E8FF'],
+  good: ['#93C5FD', '#99F6E4', '#DBEAFE'],
+  fair: ['#FDE3C2', '#D5DEEA', '#BFDBFE'],
+  mid: ['#FDBA74', '#FDE68A', '#FECACA'],
+  high: ['#FCA5A5', '#D4D4D8', '#FDBA74'],
+};
+function AirMesh({ level }: { level: MeshLevel }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
+      {(Object.keys(MESH) as MeshLevel[]).map((k) => (
+        <div
+          key={k}
+          className="absolute inset-0 transition-opacity duration-[1400ms]"
+          style={{
+            opacity: k === level ? 0.65 : 0,
+            background: `radial-gradient(60% 50% at 15% 18%, ${MESH[k][0]} 0%, transparent 70%), radial-gradient(55% 60% at 88% 28%, ${MESH[k][1]} 0%, transparent 70%), radial-gradient(70% 55% at 50% 100%, ${MESH[k][2]} 0%, transparent 70%)`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** เทียบ PM2.5 วันนี้กับค่าเฉลี่ยทั่วประเทศและเพดาน WHO แล้วเลือกบทพูดตามอารมณ์ */
 function ComparisonNote({ area, pm25 }: { area: string; pm25: number }) {
   if (!(pm25 > 0)) return null;
@@ -237,26 +270,27 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
 
   return (
     <div className="w-full">
-      {/* Step 1: Landing */}
-      <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gradient-to-b from-brand-50 to-white px-5 py-10 text-center">
-        <div className="flex items-center gap-2 text-brand-700"><Wind className="h-6 w-6" /><span className="text-lg font-bold">ปอดภัย</span></div>
-        <h1 className="max-w-xl text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">อากาศที่คุณหายใจทุกวัน สะสมเป็นภาระของปอดแค่ไหน</h1>
-        <p className="max-w-md text-slate-600">ดูค่าฝุ่น PM2.5 ย้อนหลัง 1 ปีของพื้นที่คุณ แล้วลองปรับไลฟ์สไตล์เพื่อดูแนวโน้มความเสี่ยงที่เปลี่ยนไป</p>
-        <LineAddFriendButton />
-        <div className="w-full max-w-md text-left">
-          <LocationCombobox onSelect={(e) => pickEntry(e)} onUseCurrentLocation={useGps} isLocating={locating} />
-          {location && <p className="mt-2 text-sm text-slate-600">พื้นที่ที่เลือก: <b>{location.display_name}</b></p>}
+      {/* Step 1: Landing — Editorial Hero + Atmospheric Mesh ที่เปลี่ยนโทนตามอากาศ */}
+      <section className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-7 overflow-hidden px-5 py-14 text-center">
+        <AirMesh level={meshLevel(today)} />
+        <div className="flex items-center gap-2 text-brand-700"><Wind className="h-6 w-6" aria-hidden /><span className="text-xl font-bold">ปอดภัย</span></div>
+        <h1 className="max-w-3xl text-balance text-4xl font-bold leading-[1.15] text-slate-900 sm:text-6xl">อากาศที่คุณหายใจทุกวัน สะสมเป็นภาระของปอดแค่ไหน</h1>
+        <p className="max-w-xl text-lg leading-relaxed text-slate-600">ดูค่าฝุ่น PM2.5 ย้อนหลัง 1 ปีของพื้นที่คุณ แล้วลองปรับไลฟ์สไตล์เพื่อดูแนวโน้มความเสี่ยงที่เปลี่ยนไป</p>
+        <div className="w-full max-w-xl">
+          <LocationCombobox variant="pill" onSelect={(e) => pickEntry(e)} onUseCurrentLocation={useGps} isLocating={locating} />
+          {location && <p className="mt-4 text-[15px] text-slate-700">พื้นที่ที่เลือก: <b>{location.display_name}</b></p>}
           {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
           <button
             type="button"
             onClick={explore}
             disabled={loading || !location}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 px-5 py-4 text-base font-semibold text-white shadow disabled:opacity-50"
+            className="mx-auto mt-5 flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-full bg-brand-700 px-6 text-base font-semibold text-white shadow-lg shadow-brand-700/25 transition hover:bg-brand-800 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             {loading && <Loader2 className="h-5 w-5 animate-spin" />}
             สำรวจอากาศในพื้นที่ของคุณ
           </button>
         </div>
+        <LineAddFriendButton />
       </section>
 
       {/* Step 2: Scrollytelling */}

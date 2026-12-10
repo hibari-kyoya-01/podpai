@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { HealthProfileForm } from '@/components/HealthProfileForm';
 import { ExploreExperience } from '@/components/ExploreExperience';
-import { LandingPage } from '@/components/LandingPage';
 import { QuestionsSimulator } from '@/components/QuestionsSimulator';
 import { ResultV11 } from '@/components/ResultV11';
 import { LoadingState } from '@/components/LoadingState';
@@ -33,39 +32,36 @@ export function LungSimulatorApp() {
   if (!hasHydrated || flowStep === 'landing') {
     // v1.1: Landing + Scrollytelling ใช้ความกว้างเต็มจอ (desktop/มือถือ)
     return (
-      <main className="min-h-dvh bg-[#F7F6FB]">
-        {hasHydrated ? (
-          <ExploreExperience
-            onContinue={() => {
-              setFlowStep('questions');
-              window.scrollTo(0, 0);
-            }}
-          />
-        ) : (
-          <div className="mx-auto max-w-[430px]"><LandingPage /></div>
-        )}
+      <main className="min-h-dvh bg-[#FAFAF9]">
+        {/* หน้าเดียวกันทั้งก่อน/หลังกู้คืนสถานะ → ไม่กระพริบ และเน็ตช้าก็เห็นหน้าแรกทันที */}
+        <ExploreExperience
+          onContinue={() => {
+            setFlowStep('questions');
+            window.scrollTo(0, 0);
+          }}
+        />
       </main>
     );
   }
 
   if (flowStep === 'questions') {
     return (
-      <main className="min-h-dvh bg-[#F7F6FB]">
+      <main className="min-h-dvh bg-[#FAFAF9]">
         <QuestionsSimulator onBack={() => setFlowStep('landing')} />
       </main>
     );
   }
   if (flowStep === 'result_v11') {
     return (
-      <main className="min-h-dvh bg-[#F7F6FB]">
+      <main className="min-h-dvh bg-[#FAFAF9]">
         <ResultV11 onEdit={() => setFlowStep('questions')} />
       </main>
     );
   }
 
   return (
-    <main className="min-h-dvh bg-[#F7F6FB] flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#F7F6FB] sm:border-x sm:border-slate-200/80">
+    <main className="min-h-dvh bg-[#FAFAF9] flex justify-center">
+      <div className="w-full max-w-[430px] min-h-dvh bg-[#FAFAF9] sm:border-x sm:border-slate-200/80">
         {/*
           ก่อนกู้คืนสถานะเสร็จ ให้แสดง LandingPage (SSR) ไปก่อนเพื่อให้เน็ตมือถือช้าเห็นเนื้อหาทันที
           จากนั้นจะสลับไปขั้นตอนเดิมที่บันทึกไว้ใน localStorage อัตโนมัติ

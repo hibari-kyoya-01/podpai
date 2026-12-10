@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
-/* v1.2 palette: "signal violet" แทนเขียวอมฟ้าของ v1.1 (สีระดับฝุ่น/ความเสี่ยงยังเป็นสีสื่อความหมายเดิม) */
+/* v1.2 palette: Oxygen Cobalt (สีระดับฝุ่น/ความเสี่ยงยังเป็นสีสื่อความหมายเดิม; กราฟจำลองลดความเสี่ยง = Eucalyptus Teal #0D9488) */
 @theme {
-  --color-brand-50: #F3F0FF;
-  --color-brand-100: #E7E1FF;
-  --color-brand-200: #CFC4FF;
-  --color-brand-500: #7157F5;
-  --color-brand-600: #5F43EE;
-  --color-brand-700: #4F33D6;
-  --color-brand-800: #3F29AD;
+  --color-brand-50: #F0F7FF;
+  --color-brand-100: #DCEBFF;
+  --color-brand-200: #B5D4FF;
+  --color-brand-500: #3D7FF2;
+  --color-brand-600: #1A68EC;
+  --color-brand-700: #0057E7;
+  --color-brand-800: #0045B8;
 }
 
 :root {
-  --surface-bg: #F7F6FB;
+  --surface-bg: #FAFAF9;
   --surface-card: #FFFFFF;
-  --action-primary: #4F33D6;
+  --action-primary: #0057E7;
   --action-line: #06C755;
 }
 

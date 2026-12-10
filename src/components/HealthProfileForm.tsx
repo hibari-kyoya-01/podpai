@@ -225,7 +225,7 @@ export function HealthProfileForm() {
         <div className="space-y-1.5 mb-6">
           <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-[#4F33D6]"
+              className="h-full rounded-full bg-[#0057E7]"
               initial={false}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.25 }}
@@ -258,7 +258,7 @@ export function HealthProfileForm() {
             transition={{ duration: 0.25, ease: 'easeOut' }}
             className="space-y-4"
           >
-            <p className="text-xs font-bold tracking-wider text-[#4F33D6]">
+            <p className="text-xs font-bold tracking-wider text-[#0057E7]">
               STEP 0{stepNumber}
             </p>
 
@@ -285,7 +285,7 @@ export function HealthProfileForm() {
                     <button
                       type="button"
                       onClick={() => updateHealthProfile({ age: null })}
-                      className="text-xs text-[#4F33D6] font-medium cursor-pointer"
+                      className="text-xs text-[#0057E7] font-medium cursor-pointer"
                     >
                       {healthProfile.age === null ? '✓ ไม่ระบุ' : 'ล้างค่าอายุ'}
                     </button>
@@ -307,7 +307,7 @@ export function HealthProfileForm() {
                       const num = Math.max(0, Math.min(120, Math.round(Number(raw))));
                       updateHealthProfile({ age: Number.isFinite(num) ? num : null });
                     }}
-                    className="w-full h-11 px-3.5 rounded-[14px] border border-slate-200 bg-slate-50 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-[#4F33D6] focus:bg-white"
+                    className="w-full h-11 px-3.5 rounded-[14px] border border-slate-200 bg-slate-50 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-[#0057E7] focus:bg-white"
                   />
                 </div>
 
@@ -329,14 +329,14 @@ export function HealthProfileForm() {
                           }
                           className={`rounded-[16px] border p-3.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
                             selected
-                              ? 'border-[#4F33D6] bg-emerald-50/70'
+                              ? 'border-[#0057E7] bg-brand-50'
                               : 'border-slate-200 bg-white hover:bg-slate-50'
                           }`}
                         >
                           <div
                             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                               selected
-                                ? 'bg-[#4F33D6]/15 text-[#4F33D6]'
+                                ? 'bg-[#0057E7]/15 text-[#0057E7]'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -484,7 +484,7 @@ export function HealthProfileForm() {
                 key={idx}
                 className={`h-1.5 rounded-full transition-all ${
                   idx === formStepIndex
-                    ? 'w-6 bg-[#4F33D6]'
+                    ? 'w-6 bg-[#0057E7]'
                     : 'w-1.5 bg-slate-300'
                 }`}
               />
@@ -495,7 +495,7 @@ export function HealthProfileForm() {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={handleNext}
-            className="h-12 px-6 rounded-[14px] bg-[#4F33D6] hover:bg-[#3F29AD] text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="h-12 px-6 rounded-[14px] bg-[#0057E7] hover:bg-[#0045B8] text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
           >
             <span>
               {formStepIndex === TOTAL_STEPS - 1 ? 'ดูผลจำลองปอด' : 'ถัดไป'}
@@ -539,7 +539,7 @@ function OptionCard({
       onClick={onClick}
       className={`w-full rounded-[16px] border px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
         selected
-          ? 'border-[#4F33D6] bg-emerald-50/70'
+          ? 'border-[#0057E7] bg-brand-50'
           : 'border-slate-200 bg-white hover:bg-slate-50'
       }`}
     >
@@ -547,7 +547,7 @@ function OptionCard({
         <div
           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
             selected
-              ? 'bg-[#4F33D6]/15 text-[#4F33D6]'
+              ? 'bg-[#0057E7]/15 text-[#0057E7]'
               : 'bg-slate-100 text-slate-600'
           }`}
         >
@@ -562,7 +562,7 @@ function OptionCard({
       <div
         className={`w-5 h-5 ${multi ? 'rounded-md' : 'rounded-full'} border flex items-center justify-center shrink-0 transition-colors ${
           selected
-            ? 'bg-[#4F33D6] border-[#4F33D6] text-white'
+            ? 'bg-[#0057E7] border-[#0057E7] text-white'
             : 'border-slate-300 bg-white'
         }`}
       >
