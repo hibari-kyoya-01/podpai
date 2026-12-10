@@ -42,7 +42,7 @@ const KEYS = Object.keys(ITEMS) as Key[];
 const PX_PER_UM = 110 / 70; // รัศมี (หน่วย SVG) ต่อเส้นผ่านศูนย์กลาง 1 µm: เส้นผม 70 µm → r = 110
 const BASE_Y = 236;
 // จุดศูนย์กลางแนวนอนของแต่ละวง
-const CX: Record<Key, number> = { hair: 124, pollen: 266, pm25: 312 };
+const CX: Record<Key, number> = { hair: 124, pollen: 266, pm25: 302 };
 
 function ScaleStage({ active }: { active: Key }) {
   return (
