@@ -15,3 +15,8 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+
+/* แคปซูลชวนเลื่อนลง: ขยับเบาๆ (ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว) */
+@keyframes podpai-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.podpai-nudge { animation: podpai-nudge 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .podpai-nudge { animation: none; } }

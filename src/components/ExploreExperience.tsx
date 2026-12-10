@@ -1,12 +1,14 @@
 'use client';
 
-import { Loader2, Wind } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronDown, Loader2, PartyPopper, Siren, Wind } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CumulativeBurdenChart, type BurdenBand } from '@/components/CumulativeBurdenChart';
 import { LineAddFriendButton } from '@/components/LineAddFriend';
 import { LocationCombobox } from '@/components/LocationCombobox';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
 import { Pm25CalendarHeatmap } from '@/components/Pm25CalendarHeatmap';
+import { compareToday, NATIONAL_AVG_PM25 } from '@/config/comparison.config';
 import { THAI_DAILY_STANDARD, WHO_DAILY_GUIDELINE } from '@/config/risk-model-v1.1.config';
 import { findNearestThaiLocation } from '@/data/thailand-locations';
 import { getAirQualityApi, isBackendConfigured, toFriendlyThaiError, ApiClientError } from '@/lib/api-client';
@@ -78,9 +80,56 @@ function Chapter({ id, onActive, children }: { id: number; onActive: (id: number
     return () => io.disconnect();
   }, [id, onActive]);
   return (
-    <section ref={ref} className="relative min-h-[140vh]">
+    <section ref={ref} id={`chapter-${id}`} className="relative min-h-[140vh]">
       <div className="sticky top-0 flex min-h-dvh items-center justify-center px-4 py-10">{children}</div>
     </section>
+  );
+}
+
+
+/** เทียบ PM2.5 วันนี้กับค่าเฉลี่ยทั่วประเทศและเพดาน WHO แล้วเลือกบทพูดตามอารมณ์ */
+function ComparisonNote({ area, pm25 }: { area: string; pm25: number }) {
+  if (!(pm25 > 0)) return null;
+  const { clean, overWho } = compareToday(pm25, WHO_DAILY_GUIDELINE);
+  const x = pm25.toFixed(1);
+  return (
+    <div
+      role="status"
+      className={`mt-5 rounded-2xl p-4 text-left ${clean ? 'bg-emerald-50 text-emerald-950' : 'bg-red-50 text-red-950'}`}
+    >
+      <p className="flex items-center gap-2 font-bold">
+        {clean ? <PartyPopper className="h-5 w-5 text-emerald-700" aria-hidden /> : <Siren className="h-5 w-5 text-red-700" aria-hidden />}
+        {clean ? 'ว้าว ข่าวดีของคุณ!' : 'เช็กอินวันนี้...'}
+      </p>
+      <p className="mt-1.5 text-[15px] leading-relaxed">
+        {clean
+          ? `อากาศที่ ${area} ตอนนี้ (${x} µg/m³) สะอาดกว่าค่าเฉลี่ยทั่วประเทศ (${NATIONAL_AVG_PM25} µg/m³) เลยนะ... แต่เดี๋ยวก่อน ลองเลื่อนลงไปดูภาพรวมทั้งปีกันหน่อยว่าสะอาดแบบนี้ทุกวันจริงไหม?`
+          : `อากาศที่ ${area} ตอนนี้ (${x} µg/m³) เข้มกว่าค่าเฉลี่ยทั่วประเทศ (${NATIONAL_AVG_PM25} µg/m³) และเกินเพดาน WHO (${WHO_DAILY_GUIDELINE} µg/m³) ไป ${overWho.toFixed(1)} เท่าแล้วนะ`}
+      </p>
+    </div>
+  );
+}
+
+/** ปุ่มแคปซูลลอยด้านล่างจอ ชวนเลื่อนลงไปปูม 365 วัน (หายไปเมื่อเลื่อนพ้นบทที่ 1) */
+function ScrollGuide({ visible }: { visible: boolean }) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.button
+          type="button"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          onClick={() => document.getElementById('chapter-2')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })}
+          className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+        >
+          <span className={`flex items-center gap-2 ${reduce ? '' : 'podpai-nudge'}`}>
+            เลื่อนลงเพื่อเปิดปูม 365 วัน <ChevronDown className="h-4 w-4" aria-hidden />
+          </span>
+        </motion.button>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -204,6 +253,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
                 <div className="rounded-xl bg-white/70 p-3">เกณฑ์ WHO รายวัน<br /><b>{WHO_DAILY_GUIDELINE}</b> µg/m³ · {today > 0 ? `${(today / WHO_DAILY_GUIDELINE).toFixed(1)} เท่า` : '—'}</div>
                 <div className="rounded-xl bg-white/70 p-3">มาตรฐานไทยรายวัน<br /><b>{THAI_DAILY_STANDARD}</b> µg/m³ · {today > 0 ? `${(today / THAI_DAILY_STANDARD).toFixed(1)} เท่า` : '—'}</div>
               </div>
+              <ComparisonNote area={location?.display_name ?? 'พื้นที่ของคุณ'} pm25={today} />
               <div className="mt-4"><MedicalDisclaimer variant="compact" /></div>
             </div>
           </Chapter>
@@ -241,6 +291,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
               <div className="mt-4"><MedicalDisclaimer /></div>
             </div>
           </Chapter>
+          <ScrollGuide visible={active === 1} />
         </div>
       )}
     </div>

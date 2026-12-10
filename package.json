@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/risk-contract.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts tests/backend/line-messages.test.ts tests/backend/edge-cases.test.ts tests/backend/security-audit.test.ts tests/backend/line-security.test.ts tests/backend/thai-location-search.test.ts tests/backend/exposure-model.test.ts",
+    "test:backend": "node --test tests/backend/risk-engine.test.ts tests/backend/risk-contract.test.ts tests/backend/air-quality.test.ts tests/backend/logger-errors.test.ts tests/backend/line-messages.test.ts tests/backend/edge-cases.test.ts tests/backend/security-audit.test.ts tests/backend/line-security.test.ts tests/backend/thai-location-search.test.ts tests/backend/exposure-model.test.ts tests/backend/lung-mood.test.ts",
     "test:e2e": "node tests/e2e/e2e-live-test.mjs"
   },
   "dependencies": {
