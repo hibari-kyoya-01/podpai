@@ -1,6 +1,6 @@
 'use client';
 
-import { animate, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { LungMascot } from '@/components/LungMascot';
@@ -31,8 +31,16 @@ function useCounter(to: number, reduce: boolean) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (reduce) return setN(to);
-    const c = animate(0, to, { duration: 1.8, ease: 'easeOut', onUpdate: (v) => setN(Math.round(v)) });
-    return () => c.stop();
+    // ใช้ rAF แทน framer-motion animate() เพื่อไม่ให้ First Load JS หน้าแรกโตขึ้น
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / 1800);
+      setN(Math.round(to * (1 - (1 - p) ** 3)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [to, reduce]);
   return n;
 }
@@ -115,15 +123,16 @@ export function IntroStory({ onStart }: { onStart: () => void }) {
           <div className="rounded-2xl bg-white border border-slate-200 p-3">
             <svg viewBox="0 0 76 80" className="w-full" role="img" aria-label="ภาพจำลองเส้นภาระฝุ่นสะสมถึงอายุ 78 ปี">
               <path d="M4 76H72M4 76V4" stroke="#CBD5E1" strokeWidth="1" fill="none" />
-              <motion.path
-                d="M4 72C24 66 48 58 72 48"
+              <style>{'@keyframes intro-draw{from{stroke-dashoffset:100}}.intro-draw{animation:intro-draw 1.6s ease-out both}@media (prefers-reduced-motion:reduce){.intro-draw{animation:none}}'}</style>
+              <path
+                d="M4 72C24 66 48 58 72 48" strokeDasharray="100"
                 stroke="#0057E7" strokeWidth="2.4" strokeLinecap="round" fill="none"
-                initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 0.4 }}
+                className="intro-draw" style={{ animationDelay: '0.4s' }}
               />
-              <motion.path
-                d="M4 72C28 64 50 40 72 8"
+              <path
+                d="M4 72C28 64 50 40 72 8" strokeDasharray="100"
                 stroke="#F97316" strokeWidth="2.4" strokeLinecap="round" fill="none"
-                initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 0.7 }}
+                className="intro-draw" style={{ animationDelay: '0.7s' }}
               />
             </svg>
             <p className="mt-2 text-sm font-semibold text-slate-800">สะสมถึงอายุ 78 ปี</p>
