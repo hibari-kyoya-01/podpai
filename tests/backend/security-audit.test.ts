@@ -99,7 +99,6 @@ describe('Step 5 Security, Privacy & Compliance Audit', () => {
   it('displays MedicalDisclaimer across all result views and avoids banned medical claims', () => {
     const resultViews = [
       'src/components/ResultV11.tsx',
-      'src/components/LineConnectCTA.tsx',
     ];
 
     for (const view of resultViews) {

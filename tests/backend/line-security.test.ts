@@ -93,7 +93,7 @@ describe('alert_pm25_threshold default bound to risk_level', () => {
   });
 
   it('frontend and backend both use the shared config (no duplicated mapping)', () => {
-    const cta = readText('src/components/LineConnectCTA.tsx');
+    const cta = readText('src/components/ResultV11.tsx');
     const validation = readText('supabase/functions/_shared/validation.ts');
     const lineLink = readText('supabase/functions/line-link/index.ts');
     assert.match(cta, /from '@\/config\/alert-thresholds\.config'/);

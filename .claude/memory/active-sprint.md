@@ -13,9 +13,9 @@
 - [x] Perf: First Load JS หน้าแรก 207 → 177 kB (dynamic import แบบประเมิน/ผลลัพธ์), รายชื่อพื้นที่ 99 kB gz โหลดเมื่อเริ่มใช้ช่องค้นหาเท่านั้น
 - [x] เทสต์ 83 ข้อ (เพิ่ม `lung-mood.test.ts`) + tsc + build ผ่าน
 - [ ] โปสเตอร์ 4:5 ไม่อัปโหลดขึ้นเซิร์ฟเวอร์ (edge function `result-card` รับแค่ 1x1/9x16) — ถ้าต้องการ ต้องเพิ่ม ratio แบบ additive + deploy (ต้องผู้ใช้สั่ง)
-- [ ] ไฟล์กำพร้าหลังลบ: `LungVisual`, `LineConnectCTA`, `ResetAssessmentButton` (+ dependency `lottie-react`) — ยังไม่ได้รับอนุญาตให้ลบ; `LineConnectCTA` อยู่ใน security-audit test
+- [x] ลบไฟล์กำพร้า `LungVisual`, `LineConnectCTA`, `ResetAssessmentButton` + ถอด `lottie-react`; test เดิมที่อ้าง LineConnectCTA ย้ายไปตรวจ `ResultV11.tsx` (assertion เดิม)
 - [ ] ทดสอบมือถือจริง/LINE in-app browser/เน็ตช้า (Lighthouse), deploy Vercel หลัง merge
-- [ ] ข้อความเตือนสติ "ปอดเราแบกไม่ไหวแน่" เป็นประโยคฟันธง — รอที่ปรึกษาการแพทย์/ผู้ใช้ตัดสินใจ (ข้อ 4 กฎเหล็ก)
+- [x] ข้อความเตือนสติปรับเป็น "ปอดอาจต้องทำงานหนักเกินจำเป็น" (ผู้ใช้สั่งให้ซอฟต์ลง); ยังควรให้ที่ปรึกษาการแพทย์ตรวจก่อนปล่อยจริง
 
 ## Phase 1 — Hardening ✅ DONE (commit `a67d041`)
 - [x] Security audit: `line-webhook` X-Line-Signature HMAC-SHA256 บน raw body, `daily-line-notify` CRON_SECRET timingSafeEqual fail-closed (`tests/backend/line-security.test.ts`)
