@@ -47,6 +47,8 @@ export function LocationCombobox({
   const [query, setQuery] = useState('');
   const [deferredQuery, setDeferredQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+  // ปิด dropdown หลังเลือก ไม่งั้นบนมือถือมันบังข้อความ/ปุ่มด้านล่าง ดูเหมือนกดแล้วไม่เกิดอะไร
+  const [open, setOpen] = useState(true);
 
   // รายชื่อพื้นที่ (~100 KB บีบอัด) โหลดเมื่อผู้ใช้เริ่มใช้ช่องค้นหา ไม่โหลดตอนเปิดหน้า เพื่อไม่แย่งแบนด์วิดท์เน็ตมือถือ
   const [wantIndex, setWantIndex] = useState(autoFocus);
@@ -88,7 +90,23 @@ export function LocationCombobox({
     el?.scrollIntoView({ block: 'nearest' });
   }, [activeIdx]);
 
+  const choose = (entry: ThaiLocationEntry) => {
+    setOpen(false);
+    setQuery(formatEntryTitle(entry));
+    inputRef.current?.blur(); // หุบคีย์บอร์ดมือถือให้เห็นผลลัพธ์
+    onSelect(entry);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      if (e.nativeEvent.isComposing) return;
+      e.preventDefault();
+      // กด Enter/ค้นหา ก่อน debounce 80ms ตามทัน → ค้นจากข้อความล่าสุดเลย
+      const list = !index ? [] : deferredQuery === query ? results : searchThaiLocations(index, query, 40);
+      const picked = list[activeIdx] ?? list[0];
+      if (picked) choose(picked);
+      return;
+    }
     if (results.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -96,10 +114,6 @@ export function LocationCombobox({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIdx((i) => Math.max(0, i - 1));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const picked = results[activeIdx];
-      if (picked) onSelect(picked);
     } else if (e.key === 'Escape') {
       setQuery('');
     }
@@ -121,8 +135,9 @@ export function LocationCombobox({
                   type="button"
                   tabIndex={-1}
                   onMouseEnter={() => setActiveIdx(i)}
-                  onClick={() => onSelect(entry)}
-                  className={`w-full px-3 py-2.5 flex items-start gap-2.5 text-left rounded-xl transition-colors cursor-pointer ${
+                  onMouseDown={(e) => e.preventDefault()} // กันช่องค้นหาเสียโฟกัสก่อน click ทำงาน
+                  onClick={() => choose(entry)}
+                  className={`w-full touch-manipulationpx-3 py-2.5 flex items-start gap-2.5 text-left rounded-xl transition-colors cursor-pointer ${
                     i === activeIdx ? 'bg-brand-50' : 'hover:bg-slate-50'
                   }`}
                 >
@@ -153,7 +168,7 @@ export function LocationCombobox({
   const pickPopular = async (p: (typeof POPULAR_PROVINCES)[number]) => {
     const idx = index ?? (await loadThaiLocationIndex().catch(() => null));
     const hit = idx?.districts.find((d) => d.province === p.province && d.districtLabel === p.district);
-    if (hit) onSelect(hit);
+    if (hit) choose(hit);
     else setQuery(p.label); // ไม่พบจุดอ้างอิง → ให้ค้นหาแทน
   };
 
@@ -170,14 +185,20 @@ export function LocationCombobox({
             enterKeyHint="search"
             autoComplete="off"
             role="combobox"
-            aria-expanded={hasQuery && results.length > 0}
+            aria-expanded={open && hasQuery && results.length > 0}
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={results[activeIdx] ? `${listboxId}-${results[activeIdx].id}` : undefined}
             aria-label="ค้นหาพื้นที่: ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setWantIndex(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => {
+              setWantIndex(true);
+              setOpen(true);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="ค้นหาเขต อำเภอ ตำบล หรือรหัสไปรษณีย์"
             className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base text-slate-900 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
@@ -201,7 +222,7 @@ export function LocationCombobox({
           )}
         </div>
 
-        {hasQuery && (
+        {open && hasQuery && (
           <div className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(55dvh,420px)] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-2 text-left shadow-xl">
             {loadError ? (
               <p className="px-4 py-6 text-center text-sm text-slate-500">โหลดรายชื่อพื้นที่ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือใช้ GPS</p>
@@ -248,7 +269,7 @@ export function LocationCombobox({
             enterKeyHint="search"
             autoComplete="off"
             role="combobox"
-            aria-expanded={hasQuery && results.length > 0}
+            aria-expanded={open && hasQuery && results.length > 0}
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={
@@ -256,8 +277,14 @@ export function LocationCombobox({
             }
             aria-label="ค้นหาพื้นที่: ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setWantIndex(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => {
+              setWantIndex(true);
+              setOpen(true);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="พิมพ์ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์..."
             className="w-full h-11 pl-10 pr-10 rounded-[14px] border border-slate-200 bg-slate-50 text-base sm:text-sm text-slate-800 focus:outline-none focus:border-[#0057E7] focus:bg-white [&::-webkit-search-cancel-button]:hidden"
@@ -304,7 +331,7 @@ export function LocationCombobox({
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>กำลังโหลดรายชื่อพื้นที่ทั่วประเทศ...</span>
           </div>
-        ) : !hasQuery ? (
+        ) : !hasQuery || !open ? (
           <div className="px-2 py-3 space-y-3">
             <p className="text-xs text-slate-500">
               ครอบคลุม {index.provinceCount} จังหวัด {index.districts.length.toLocaleString('th-TH')} อำเภอ/เขต

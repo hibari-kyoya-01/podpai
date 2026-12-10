@@ -216,13 +216,23 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
     return { low: points.map((_, i) => lo * (i + 1)), high: points.map((_, i) => hi * (i + 1)) };
   }, [series, points]);
 
+  // เลื่อนไปบทถัดไปหลัง exploreAir render แล้วเท่านั้น (storyRef ยังเป็น null ใน rAF แรกได้)
+  const scrollPending = useRef(false);
+  useEffect(() => {
+    if (!scrollPending.current || !exploreAir) return;
+    scrollPending.current = false;
+    storyRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [exploreAir]);
+
   const pickEntry = (entry: ThaiLocationEntry, source: 'manual' | 'geolocation' = 'manual', lat?: number, lng?: number) => {
     setError(null);
-    setLocation({
+    const loc = {
       lat: lat ?? entry.lat, lng: lng ?? entry.lng,
       district_name: entry.districtLabel, province_name: entry.province,
       display_name: formatEntryDisplayName(entry), source,
-    });
+    };
+    setLocation(loc);
+    void explore(loc); // เลือกพื้นที่แล้วไปต่อทันที ไม่ต้องหาปุ่มที่สองบนจอมือถือ
   };
 
   const useGps = () => {
@@ -242,16 +252,16 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
     );
   };
 
-  const explore = async () => {
-    if (!location) { setError('กรุณาเลือกพื้นที่ก่อน'); return; }
+  const explore = async (loc: { lat: number; lng: number } | null = location) => {
+    if (!loc) { setError('กรุณาเลือกพื้นที่ก่อน'); return; }
     setLoading(true);
     setError(null);
     try {
       const air = isBackendConfigured()
-        ? (await getAirQualityApi(location.lat, location.lng)).air_quality
-        : previewAir(location.lat, location.lng);
+        ? (await getAirQualityApi(loc.lat, loc.lng)).air_quality
+        : previewAir(loc.lat, loc.lng);
+      scrollPending.current = true;
       setExploreAir(air);
-      requestAnimationFrame(() => storyRef.current?.scrollIntoView({ behavior: 'smooth' }));
     } catch (err) {
       setError(err instanceof ApiClientError ? toFriendlyThaiError(err.code, err.message) : 'ดึงข้อมูลฝุ่นไม่สำเร็จ กรุณาลองใหม่');
     } finally {
@@ -282,7 +292,7 @@ export function ExploreExperience({ onContinue }: { onContinue: () => void }) {
           {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
           <button
             type="button"
-            onClick={explore}
+            onClick={() => void explore()}
             disabled={loading || !location}
             className="mx-auto mt-5 flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-full bg-brand-700 px-6 text-base font-semibold text-white shadow-lg shadow-brand-700/25 transition hover:bg-brand-800 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
