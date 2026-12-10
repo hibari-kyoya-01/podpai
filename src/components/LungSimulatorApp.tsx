@@ -1,10 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ExploreExperience } from '@/components/ExploreExperience';
 import { LoadingState } from '@/components/LoadingState';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
+
+const INTRO_SEEN_KEY = 'podpai_intro_seen';
+const IntroStory = dynamic(() => import('@/components/IntroStory').then((m) => m.IntroStory));
 
 // โหลดหน้าแบบประเมิน/ผลลัพธ์ (รวม html-to-image, QR) เมื่อเดินทางไปถึงเท่านั้น → หน้าแรกเบาลงบนเน็ตมือถือ
 const QuestionsSimulator = dynamic(() => import('@/components/QuestionsSimulator').then((m) => m.QuestionsSimulator));
@@ -14,12 +17,17 @@ export function LungSimulatorApp() {
   const { flowStep, hydrateSessionId, hasHydrated, setHasHydrated, setFlowStep, setFormStepIndex } =
     useLungSimulatorStore();
 
+  const [introSeen, setIntroSeen] = useState(false);
+
   useEffect(() => {
     // กู้คืนสถานะแบบประเมินจาก localStorage หลัง mount (รองรับการกด F5)
     let cancelled = false;
     void Promise.resolve(useLungSimulatorStore.persist.rehydrate()).finally(
       () => {
         if (cancelled) return;
+        try {
+          setIntroSeen(window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1');
+        } catch {}
         hydrateSessionId();
         setHasHydrated(true);
       },
@@ -29,7 +37,24 @@ export function LungSimulatorApp() {
     };
   }, [hydrateSessionId, setHasHydrated]);
 
-  if (!hasHydrated || flowStep === 'landing') {
+  // ด่านแรก: ก่อนกู้คืนสถานะแสดง Intro (ผู้เข้าครั้งแรกเห็นทันที); หลังกู้คืน ข้ามถ้าเคยกดผ่านแล้วหรือมีข้อมูลค้างหน้าอื่น
+  if (!hasHydrated || (flowStep === 'landing' && !introSeen)) {
+    return (
+      <main className="min-h-dvh bg-[#FAFAF9]">
+        <IntroStory
+          onStart={() => {
+            try {
+              window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+            } catch {}
+            setIntroSeen(true);
+            window.scrollTo(0, 0);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (flowStep === 'landing') {
     // v1.1: Landing + Scrollytelling ใช้ความกว้างเต็มจอ (desktop/มือถือ)
     return (
       <main className="min-h-dvh bg-[#FAFAF9]">
