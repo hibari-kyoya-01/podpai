@@ -48,7 +48,11 @@ export function LocationCombobox({
   const [deferredQuery, setDeferredQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
 
+  // รายชื่อพื้นที่ (~100 KB บีบอัด) โหลดเมื่อผู้ใช้เริ่มใช้ช่องค้นหา ไม่โหลดตอนเปิดหน้า เพื่อไม่แย่งแบนด์วิดท์เน็ตมือถือ
+  const [wantIndex, setWantIndex] = useState(autoFocus);
+  useEffect(() => { if (query) setWantIndex(true); }, [query]);
   useEffect(() => {
+    if (!wantIndex) return;
     let alive = true;
     loadThaiLocationIndex()
       .then((idx) => alive && setIndex(idx))
@@ -56,7 +60,7 @@ export function LocationCombobox({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [wantIndex]);
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -173,6 +177,7 @@ export function LocationCombobox({
             aria-label="ค้นหาพื้นที่: ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setWantIndex(true)}
             onKeyDown={handleKeyDown}
             placeholder="ค้นหาเขต อำเภอ ตำบล หรือรหัสไปรษณีย์"
             className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base text-slate-900 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
@@ -252,6 +257,7 @@ export function LocationCombobox({
             aria-label="ค้นหาพื้นที่: ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setWantIndex(true)}
             onKeyDown={handleKeyDown}
             placeholder="พิมพ์ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์..."
             className="w-full h-11 pl-10 pr-10 rounded-[14px] border border-slate-200 bg-slate-50 text-base sm:text-sm text-slate-800 focus:outline-none focus:border-[#0057E7] focus:bg-white [&::-webkit-search-cancel-button]:hidden"

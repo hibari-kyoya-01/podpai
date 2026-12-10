@@ -1,11 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { ExploreExperience } from '@/components/ExploreExperience';
-import { QuestionsSimulator } from '@/components/QuestionsSimulator';
-import { ResultV11 } from '@/components/ResultV11';
 import { LoadingState } from '@/components/LoadingState';
 import { useLungSimulatorStore } from '@/store/useLungSimulatorStore';
+
+// โหลดหน้าแบบประเมิน/ผลลัพธ์ (รวม html-to-image, QR) เมื่อเดินทางไปถึงเท่านั้น → หน้าแรกเบาลงบนเน็ตมือถือ
+const QuestionsSimulator = dynamic(() => import('@/components/QuestionsSimulator').then((m) => m.QuestionsSimulator));
+const ResultV11 = dynamic(() => import('@/components/ResultV11').then((m) => m.ResultV11));
 
 export function LungSimulatorApp() {
   const { flowStep, hydrateSessionId, hasHydrated, setHasHydrated, setFlowStep, setFormStepIndex } =
